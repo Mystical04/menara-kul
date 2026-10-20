@@ -4,117 +4,983 @@
   "widthTiles": 140,
   "heightTiles": 80,
   "metresPerPixel": 10,
-  "fence": {"x": 20, "y": 2, "w": 102, "h": 72},
+  "fence": { "x": 20, "y": 2, "w": 102, "h": 72 },
   "runways": [
-    {"id": "RWY_14R_32L", "name": "14R/32L", "x": 63, "y": 39, "w": 50, "h": 2, "leftEnd": "14R", "rightEnd": "32L", "requires": null},
-    {"id": "RWY_14L_32R", "name": "14L/32R", "x": 25, "y": 6, "w": 50, "h": 2, "leftEnd": "14L", "rightEnd": "32R", "requires": "runway_b"},
-    {"id": "RWY_15_33", "name": "15/33", "x": 53, "y": 67, "w": 49, "h": 2, "leftEnd": "15", "rightEnd": "33", "requires": "terminal_2"}
+    {
+      "id": "RWY_14R_32L",
+      "name": "14R/32L",
+      "x": 63,
+      "y": 39,
+      "w": 50,
+      "h": 2,
+      "leftEnd": "14R",
+      "rightEnd": "32L",
+      "requires": null
+    },
+    {
+      "id": "RWY_14L_32R",
+      "name": "14L/32R",
+      "x": 25,
+      "y": 6,
+      "w": 50,
+      "h": 2,
+      "leftEnd": "14L",
+      "rightEnd": "32R",
+      "requires": "runway_b"
+    },
+    {
+      "id": "RWY_15_33",
+      "name": "15/33",
+      "x": 53,
+      "y": 67,
+      "w": 49,
+      "h": 2,
+      "leftEnd": "15",
+      "rightEnd": "33",
+      "requires": "terminal_2"
+    }
   ],
   "aprons": [
-    {"id": "APRON_ETW", "x": 48, "y": 15, "w": 7, "h": 20, "requires": null},
-    {"id": "APRON_ETS", "x": 57, "y": 20, "w": 4, "h": 15, "requires": "gates_ets"},
-    {"id": "APRON_SAT", "x": 66, "y": 16, "w": 14, "h": 16, "requires": "satellite"},
-    {"id": "APRON_CARGO", "x": 82, "y": 21, "w": 12, "h": 13, "requires": "cargo"},
-    {"id": "APRON_T2", "x": 54, "y": 44, "w": 26, "h": 18, "requires": "terminal_2"}
+    { "id": "APRON_ETW", "x": 48, "y": 15, "w": 7, "h": 20, "requires": null },
+    { "id": "APRON_ETS", "x": 57, "y": 20, "w": 4, "h": 15, "requires": "gates_ets" },
+    { "id": "APRON_SAT", "x": 66, "y": 16, "w": 14, "h": 16, "requires": "satellite" },
+    { "id": "APRON_CARGO", "x": 82, "y": 21, "w": 12, "h": 13, "requires": "cargo" },
+    { "id": "APRON_T2", "x": 54, "y": 44, "w": 26, "h": 18, "requires": "terminal_2" }
   ],
   "taxiways": [
-    {"id": "TWY_D", "name": "D", "points": [[100, 35], [51, 35]], "oneWay": true, "role": "inbound", "requires": null},
-    {"id": "TWY_C", "name": "C", "points": [[51, 37], [112, 37]], "oneWay": true, "role": "outbound", "requires": null},
-    {"id": "TWY_C1", "name": "C1", "points": [[64, 37], [64, 39]], "role": "lineup", "requires": null},
-    {"id": "TWY_C7", "name": "C7", "points": [[86, 39], [86, 35]], "role": "exit", "requires": null},
-    {"id": "TWY_C8", "name": "C8", "points": [[94, 39], [94, 35]], "role": "exit", "requires": null},
-    {"id": "TWY_C11", "name": "C11", "points": [[112, 37], [112, 39]], "role": "lineup", "requires": null},
-    {"id": "TWY_T8", "name": "T8", "points": [[51, 16], [51, 37]], "role": "apron", "requires": null},
-    {"id": "TWY_T6", "name": "T6", "points": [[60, 21], [60, 37]], "role": "apron", "requires": "gates_ets"},
-    {"id": "TWY_G", "name": "G", "points": [[66, 12], [66, 35]], "requires": "runway_b"},
-    {"id": "TWY_K", "name": "K", "points": [[79, 12], [79, 35]], "requires": "satellite"},
-    {"id": "TWY_H", "name": "H", "points": [[66, 31], [79, 31]], "requires": "satellite"},
-    {"id": "TWY_L", "name": "L", "points": [[81, 21], [81, 35]], "requires": "cargo"},
-    {"id": "TWY_A", "name": "A", "points": [[25, 10], [75, 10]], "requires": "runway_b"},
-    {"id": "TWY_B", "name": "B", "points": [[30, 12], [79, 12]], "requires": "runway_b"},
-    {"id": "TWY_A1", "name": "A1", "points": [[26, 8], [26, 10]], "requires": "runway_b"},
-    {"id": "TWY_A4", "name": "A4", "points": [[45, 8], [45, 10]], "requires": "runway_b"},
-    {"id": "TWY_A7", "name": "A7", "points": [[60, 8], [60, 10]], "requires": "runway_b"},
-    {"id": "TWY_A11", "name": "A11", "points": [[74, 8], [74, 10]], "requires": "runway_b"},
-    {"id": "TWY_B5", "name": "B5", "points": [[30, 10], [30, 12]], "requires": "runway_b"},
-    {"id": "TWY_B13", "name": "B13", "points": [[75, 10], [75, 12]], "requires": "runway_b"},
-    {"id": "TWY_C2", "name": "C2", "points": [[67, 37], [67, 39]], "requires": "terminal_2", "role": "crossing"},
-    {"id": "TWY_C3", "name": "C3", "points": [[70, 37], [70, 39]], "requires": "terminal_2", "role": "crossing"},
-    {"id": "TWY_P1", "name": "P1", "points": [[64, 41], [64, 43]], "requires": "terminal_2", "role": "crossing"},
-    {"id": "TWY_P2", "name": "P2", "points": [[67, 41], [67, 43]], "requires": "terminal_2", "role": "crossing"},
-    {"id": "TWY_P3", "name": "P3", "points": [[70, 41], [70, 43]], "requires": "terminal_2", "role": "crossing"},
-    {"id": "TWY_P4", "name": "P4", "points": [[96, 41], [96, 43]], "requires": "terminal_2"},
-    {"id": "TWY_P", "name": "P", "points": [[54, 43], [96, 43]], "requires": "terminal_2"},
-    {"id": "TWY_Q", "name": "Q", "points": [[54, 45], [78, 45]], "requires": "terminal_2"},
-    {"id": "TWY_U1", "name": "U1", "points": [[54, 43], [54, 64]], "requires": "terminal_2"},
-    {"id": "TWY_U3", "name": "U3", "points": [[63, 45], [63, 62]], "requires": "terminal_2"},
-    {"id": "TWY_U4", "name": "U4", "points": [[67, 45], [67, 62]], "requires": "terminal_2"},
-    {"id": "TWY_U5", "name": "U5", "points": [[76, 43], [76, 64]], "requires": "terminal_2"},
-    {"id": "TWY_U6", "name": "U6", "points": [[78, 43], [78, 62]], "requires": "terminal_2"},
-    {"id": "TWY_Z", "name": "Z", "points": [[54, 62], [101, 62]], "requires": "terminal_2"},
-    {"id": "TWY_Y", "name": "Y", "points": [[53, 64], [101, 64]], "requires": "terminal_2"},
-    {"id": "TWY_Y1", "name": "Y1", "points": [[54, 64], [54, 67]], "requires": "terminal_2"},
-    {"id": "TWY_Y5", "name": "Y5", "points": [[88, 62], [88, 67]], "requires": "terminal_2"},
-    {"id": "TWY_Y8", "name": "Y8", "points": [[100, 62], [100, 67]], "requires": "terminal_2"}
+    {
+      "id": "TWY_D",
+      "name": "D",
+      "points": [
+        [100, 35],
+        [51, 35]
+      ],
+      "oneWay": true,
+      "role": "inbound",
+      "requires": null
+    },
+    {
+      "id": "TWY_C",
+      "name": "C",
+      "points": [
+        [51, 37],
+        [112, 37]
+      ],
+      "oneWay": true,
+      "role": "outbound",
+      "requires": null
+    },
+    {
+      "id": "TWY_C1",
+      "name": "C1",
+      "points": [
+        [64, 37],
+        [64, 39]
+      ],
+      "role": "lineup",
+      "requires": null
+    },
+    {
+      "id": "TWY_C7",
+      "name": "C7",
+      "points": [
+        [86, 39],
+        [86, 35]
+      ],
+      "role": "exit",
+      "requires": null
+    },
+    {
+      "id": "TWY_C8",
+      "name": "C8",
+      "points": [
+        [94, 39],
+        [94, 35]
+      ],
+      "role": "exit",
+      "requires": null
+    },
+    {
+      "id": "TWY_C11",
+      "name": "C11",
+      "points": [
+        [112, 37],
+        [112, 39]
+      ],
+      "role": "lineup",
+      "requires": null
+    },
+    {
+      "id": "TWY_T8",
+      "name": "T8",
+      "points": [
+        [51, 16],
+        [51, 37]
+      ],
+      "role": "apron",
+      "requires": null
+    },
+    {
+      "id": "TWY_T6",
+      "name": "T6",
+      "points": [
+        [60, 21],
+        [60, 37]
+      ],
+      "role": "apron",
+      "requires": "gates_ets"
+    },
+    {
+      "id": "TWY_G",
+      "name": "G",
+      "points": [
+        [66, 12],
+        [66, 35]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_K",
+      "name": "K",
+      "points": [
+        [78, 12],
+        [78, 35]
+      ],
+      "requires": "satellite"
+    },
+    {
+      "id": "TWY_H",
+      "name": "H",
+      "points": [
+        [66, 31],
+        [78, 31]
+      ],
+      "requires": "satellite"
+    },
+    {
+      "id": "TWY_L",
+      "name": "L",
+      "points": [
+        [81, 21],
+        [81, 35]
+      ],
+      "requires": "cargo"
+    },
+    {
+      "id": "TWY_E",
+      "name": "E",
+      "points": [
+        [81, 32],
+        [92, 32]
+      ],
+      "requires": "cargo"
+    },
+    {
+      "id": "TWY_A",
+      "name": "A",
+      "points": [
+        [25, 10],
+        [75, 10]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_B",
+      "name": "B",
+      "points": [
+        [30, 12],
+        [79, 12]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_A1",
+      "name": "A1",
+      "points": [
+        [26, 8],
+        [26, 10]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_A4",
+      "name": "A4",
+      "points": [
+        [45, 8],
+        [45, 10]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_A7",
+      "name": "A7",
+      "points": [
+        [60, 8],
+        [60, 10]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_A11",
+      "name": "A11",
+      "points": [
+        [74, 8],
+        [74, 10]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_B5",
+      "name": "B5",
+      "points": [
+        [30, 10],
+        [30, 12]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_B13",
+      "name": "B13",
+      "points": [
+        [75, 10],
+        [75, 12]
+      ],
+      "requires": "runway_b"
+    },
+    {
+      "id": "TWY_C2",
+      "name": "C2",
+      "points": [
+        [67, 37],
+        [67, 39]
+      ],
+      "requires": "terminal_2",
+      "role": "crossing"
+    },
+    {
+      "id": "TWY_C3",
+      "name": "C3",
+      "points": [
+        [70, 37],
+        [70, 39]
+      ],
+      "requires": "terminal_2",
+      "role": "crossing"
+    },
+    {
+      "id": "TWY_P1",
+      "name": "P1",
+      "points": [
+        [64, 41],
+        [64, 43]
+      ],
+      "requires": "terminal_2",
+      "role": "crossing"
+    },
+    {
+      "id": "TWY_P2",
+      "name": "P2",
+      "points": [
+        [67, 41],
+        [67, 43]
+      ],
+      "requires": "terminal_2",
+      "role": "crossing"
+    },
+    {
+      "id": "TWY_P3",
+      "name": "P3",
+      "points": [
+        [70, 41],
+        [70, 43]
+      ],
+      "requires": "terminal_2",
+      "role": "crossing"
+    },
+    {
+      "id": "TWY_P4",
+      "name": "P4",
+      "points": [
+        [96, 41],
+        [96, 43]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_P",
+      "name": "P",
+      "points": [
+        [54, 43],
+        [96, 43]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_Q",
+      "name": "Q",
+      "points": [
+        [54, 45],
+        [78, 45]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_U1",
+      "name": "U1",
+      "points": [
+        [54, 43],
+        [54, 64]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_U3",
+      "name": "U3",
+      "points": [
+        [63, 45],
+        [63, 62]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_U4",
+      "name": "U4",
+      "points": [
+        [67, 45],
+        [67, 62]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_U5",
+      "name": "U5",
+      "points": [
+        [76, 43],
+        [76, 64]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_U6",
+      "name": "U6",
+      "points": [
+        [78, 43],
+        [78, 62]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_Z",
+      "name": "Z",
+      "points": [
+        [54, 62],
+        [101, 62]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_Y",
+      "name": "Y",
+      "points": [
+        [53, 64],
+        [101, 64]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_Y1",
+      "name": "Y1",
+      "points": [
+        [54, 64],
+        [54, 67]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_Y5",
+      "name": "Y5",
+      "points": [
+        [88, 62],
+        [88, 67]
+      ],
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TWY_Y8",
+      "name": "Y8",
+      "points": [
+        [100, 62],
+        [100, 67]
+      ],
+      "requires": "terminal_2"
+    }
   ],
   "stands": [
-    {"id": "A3", "x": 52, "y": 16, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": null},
-    {"id": "A5", "x": 52, "y": 19, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": null},
-    {"id": "A7", "x": 52, "y": 22, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": null},
-    {"id": "A9", "x": 52, "y": 25, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": null},
-    {"id": "A11", "x": 52, "y": 28, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": null},
-    {"id": "A13", "x": 52, "y": 31, "w": 3, "h": 3, "nose": "right", "contact": false, "size": "narrow", "requires": null},
-    {"id": "HOLD1", "x": 48, "y": 28, "w": 3, "h": 3, "nose": "left", "contact": false, "size": "narrow", "role": "holding-spot", "requires": null},
-    {"id": "HOLD2", "x": 48, "y": 31, "w": 3, "h": 3, "nose": "left", "contact": false, "size": "narrow", "role": "holding-spot", "requires": null},
-    {"id": "A2", "x": 57, "y": 21, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "gates_ets"},
-    {"id": "A4", "x": 57, "y": 24, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "gates_ets"},
-    {"id": "A6", "x": 57, "y": 27, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "gates_ets"},
-    {"id": "A8", "x": 57, "y": 30, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "gates_ets"},
-    {"id": "C17", "x": 67, "y": 17, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "wide", "requires": "satellite"},
-    {"id": "C27", "x": 75, "y": 17, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "satellite"},
-    {"id": "C11", "x": 67, "y": 27, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "wide", "requires": "satellite"},
-    {"id": "C37", "x": 75, "y": 27, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "satellite"},
-    {"id": "F21", "x": 83, "y": 29, "w": 3, "h": 3, "nose": "up", "contact": false, "size": "jumbo", "requires": "cargo"},
-    {"id": "F22", "x": 86, "y": 29, "w": 3, "h": 3, "nose": "up", "contact": false, "size": "jumbo", "requires": "cargo"},
-    {"id": "F23", "x": 89, "y": 29, "w": 3, "h": 3, "nose": "up", "contact": false, "size": "jumbo", "requires": "cargo"},
-    {"id": "J1", "x": 55, "y": 46, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "J2", "x": 60, "y": 46, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "J3", "x": 55, "y": 49, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "J4", "x": 60, "y": 49, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "K1", "x": 55, "y": 56, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "K2", "x": 60, "y": 56, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "K3", "x": 55, "y": 59, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "K4", "x": 60, "y": 59, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "narrow", "requires": "terminal_2"},
-    {"id": "P1", "x": 68, "y": 46, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "wide", "requires": "terminal_2"},
-    {"id": "P2", "x": 73, "y": 46, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "terminal_2"},
-    {"id": "P3", "x": 68, "y": 49, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "wide", "requires": "terminal_2"},
-    {"id": "P4", "x": 73, "y": 49, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "terminal_2"},
-    {"id": "Q1", "x": 68, "y": 56, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "wide", "requires": "terminal_2"},
-    {"id": "Q2", "x": 73, "y": 56, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "terminal_2"},
-    {"id": "Q3", "x": 68, "y": 59, "w": 3, "h": 3, "nose": "right", "contact": true, "size": "wide", "requires": "terminal_2"},
-    {"id": "Q4", "x": 73, "y": 59, "w": 3, "h": 3, "nose": "left", "contact": true, "size": "wide", "requires": "terminal_2"}
+    {
+      "id": "A3",
+      "x": 52,
+      "y": 16,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": null
+    },
+    {
+      "id": "A5",
+      "x": 52,
+      "y": 19,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": null
+    },
+    {
+      "id": "A7",
+      "x": 52,
+      "y": 22,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": null
+    },
+    {
+      "id": "A9",
+      "x": 52,
+      "y": 25,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": null
+    },
+    {
+      "id": "A11",
+      "x": 52,
+      "y": 28,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": null
+    },
+    {
+      "id": "A13",
+      "x": 52,
+      "y": 31,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": false,
+      "size": "narrow",
+      "requires": null
+    },
+    {
+      "id": "HOLD1",
+      "x": 48,
+      "y": 28,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": false,
+      "size": "narrow",
+      "role": "holding-spot",
+      "requires": null
+    },
+    {
+      "id": "HOLD2",
+      "x": 48,
+      "y": 31,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": false,
+      "size": "narrow",
+      "role": "holding-spot",
+      "requires": null
+    },
+    {
+      "id": "A2",
+      "x": 57,
+      "y": 21,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "gates_ets"
+    },
+    {
+      "id": "A4",
+      "x": 57,
+      "y": 24,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "gates_ets"
+    },
+    {
+      "id": "A6",
+      "x": 57,
+      "y": 27,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "gates_ets"
+    },
+    {
+      "id": "A8",
+      "x": 57,
+      "y": 30,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "gates_ets"
+    },
+    {
+      "id": "C17",
+      "x": 67,
+      "y": 17,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "wide",
+      "requires": "satellite"
+    },
+    {
+      "id": "C27",
+      "x": 75,
+      "y": 17,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "satellite"
+    },
+    {
+      "id": "C11",
+      "x": 67,
+      "y": 27,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "wide",
+      "requires": "satellite"
+    },
+    {
+      "id": "C37",
+      "x": 75,
+      "y": 27,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "satellite"
+    },
+    {
+      "id": "F21",
+      "x": 83,
+      "y": 29,
+      "w": 3,
+      "h": 3,
+      "nose": "up",
+      "contact": false,
+      "size": "jumbo",
+      "requires": "cargo"
+    },
+    {
+      "id": "F22",
+      "x": 86,
+      "y": 29,
+      "w": 3,
+      "h": 3,
+      "nose": "up",
+      "contact": false,
+      "size": "jumbo",
+      "requires": "cargo"
+    },
+    {
+      "id": "F23",
+      "x": 89,
+      "y": 29,
+      "w": 3,
+      "h": 3,
+      "nose": "up",
+      "contact": false,
+      "size": "jumbo",
+      "requires": "cargo"
+    },
+    {
+      "id": "J1",
+      "x": 55,
+      "y": 46,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "J2",
+      "x": 60,
+      "y": 46,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "J3",
+      "x": 55,
+      "y": 49,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "J4",
+      "x": 60,
+      "y": 49,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "K1",
+      "x": 55,
+      "y": 56,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "K2",
+      "x": 60,
+      "y": 56,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "K3",
+      "x": 55,
+      "y": 59,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "K4",
+      "x": 60,
+      "y": 59,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "narrow",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "P1",
+      "x": 68,
+      "y": 46,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "P2",
+      "x": 73,
+      "y": 46,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "P3",
+      "x": 68,
+      "y": 49,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "P4",
+      "x": 73,
+      "y": 49,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "Q1",
+      "x": 68,
+      "y": 56,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "Q2",
+      "x": 73,
+      "y": 56,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "Q3",
+      "x": 68,
+      "y": 59,
+      "w": 3,
+      "h": 3,
+      "nose": "right",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "Q4",
+      "x": 73,
+      "y": 59,
+      "w": 3,
+      "h": 3,
+      "nose": "left",
+      "contact": true,
+      "size": "wide",
+      "requires": "terminal_2"
+    }
   ],
   "buildings": [
-    {"id": "T1_PIER_A", "name": "Terminal 1 contact pier A", "x": 55, "y": 16, "w": 2, "h": 15, "requires": null},
-    {"id": "T1_MAIN", "name": "KLIA Terminal 1", "x": 55, "y": 13, "w": 9, "h": 3, "requires": null},
-    {"id": "TOWER_EAST", "name": "Tower East", "x": 62, "y": 17, "w": 2, "h": 2, "tower": true, "requires": null},
-    {"id": "T1_SAT_A", "name": "Satellite A", "x": 70, "y": 18, "w": 5, "h": 12, "shape": "x", "requires": "satellite"},
-    {"id": "CARGO_SHEDS", "name": "Cargo terminals", "x": 83, "y": 22, "w": 10, "h": 6, "requires": "cargo"},
-    {"id": "T2_PIER_MAIN", "name": "KLIA Terminal 2", "x": 58, "y": 46, "w": 2, "h": 16, "requires": "terminal_2"},
-    {"id": "T2_MAIN", "name": "T2 main building", "x": 56, "y": 52, "w": 6, "h": 3, "requires": "terminal_2"},
-    {"id": "T2_SAT", "name": "T2 satellite building", "x": 71, "y": 46, "w": 2, "h": 16, "requires": "terminal_2"},
-    {"id": "T2_BRIDGE", "name": "Sky bridge", "x": 62, "y": 53, "w": 9, "h": 1, "bridge": true, "requires": "terminal_2"},
-    {"id": "TOWER_WEST", "name": "Tower West", "x": 51, "y": 52, "w": 2, "h": 2, "tower": true, "requires": "terminal_2"}
+    {
+      "id": "T1_PIER_A",
+      "name": "Terminal 1 contact pier A",
+      "x": 55,
+      "y": 16,
+      "w": 2,
+      "h": 15,
+      "requires": null
+    },
+    {
+      "id": "T1_MAIN",
+      "name": "KLIA Terminal 1",
+      "x": 55,
+      "y": 13,
+      "w": 9,
+      "h": 3,
+      "requires": null
+    },
+    {
+      "id": "TOWER_EAST",
+      "name": "Tower East",
+      "x": 62,
+      "y": 17,
+      "w": 2,
+      "h": 2,
+      "tower": true,
+      "requires": null
+    },
+    {
+      "id": "T1_SAT_A",
+      "name": "Satellite A",
+      "x": 70,
+      "y": 18,
+      "w": 5,
+      "h": 12,
+      "shape": "x",
+      "requires": "satellite"
+    },
+    {
+      "id": "CARGO_SHEDS",
+      "name": "Cargo terminals",
+      "x": 83,
+      "y": 22,
+      "w": 10,
+      "h": 6,
+      "requires": "cargo"
+    },
+    {
+      "id": "T2_PIER_MAIN",
+      "name": "KLIA Terminal 2",
+      "x": 58,
+      "y": 46,
+      "w": 2,
+      "h": 16,
+      "requires": "terminal_2"
+    },
+    {
+      "id": "T2_MAIN",
+      "name": "T2 main building",
+      "x": 56,
+      "y": 52,
+      "w": 6,
+      "h": 3,
+      "requires": "terminal_2"
+    },
+    {
+      "id": "T2_SAT",
+      "name": "T2 satellite building",
+      "x": 71,
+      "y": 46,
+      "w": 2,
+      "h": 16,
+      "requires": "terminal_2"
+    },
+    {
+      "id": "T2_BRIDGE",
+      "name": "Sky bridge",
+      "x": 62,
+      "y": 53,
+      "w": 9,
+      "h": 1,
+      "bridge": true,
+      "requires": "terminal_2"
+    },
+    {
+      "id": "TOWER_WEST",
+      "name": "Tower West",
+      "x": 51,
+      "y": 52,
+      "w": 2,
+      "h": 2,
+      "tower": true,
+      "requires": "terminal_2"
+    }
   ],
   "holdingPoints": [
-    {"id": "HP_C1", "name": "C1", "x": 64, "y": 38, "runway": "RWY_14R_32L", "across": "h", "requires": null},
-    {"id": "HP_C11", "name": "C11", "x": 112, "y": 38, "runway": "RWY_14R_32L", "across": "h", "requires": null},
-    {"id": "HP_A1", "name": "A1", "x": 26, "y": 9, "runway": "RWY_14L_32R", "across": "h", "requires": "runway_b"},
-    {"id": "HP_C2", "name": "C2", "x": 67, "y": 38, "runway": "RWY_14R_32L", "across": "h", "requires": "terminal_2"},
-    {"id": "HP_C3", "name": "C3", "x": 70, "y": 38, "runway": "RWY_14R_32L", "across": "h", "requires": "terminal_2"},
-    {"id": "HP_P1", "name": "P1", "x": 64, "y": 41, "runway": "RWY_14R_32L", "across": "h", "requires": "terminal_2"},
-    {"id": "HP_P2", "name": "P2", "x": 67, "y": 41, "runway": "RWY_14R_32L", "across": "h", "requires": "terminal_2"},
-    {"id": "HP_P3", "name": "P3", "x": 70, "y": 41, "runway": "RWY_14R_32L", "across": "h", "requires": "terminal_2"},
-    {"id": "HP_Y1", "name": "Y1", "x": 54, "y": 66, "runway": "RWY_15_33", "across": "h", "requires": "terminal_2"}
+    {
+      "id": "HP_C1",
+      "name": "C1",
+      "x": 64,
+      "y": 38,
+      "runway": "RWY_14R_32L",
+      "across": "h",
+      "requires": null
+    },
+    {
+      "id": "HP_C11",
+      "name": "C11",
+      "x": 112,
+      "y": 38,
+      "runway": "RWY_14R_32L",
+      "across": "h",
+      "requires": null
+    },
+    {
+      "id": "HP_A1",
+      "name": "A1",
+      "x": 26,
+      "y": 9,
+      "runway": "RWY_14L_32R",
+      "across": "h",
+      "requires": "runway_b"
+    },
+    {
+      "id": "HP_C2",
+      "name": "C2",
+      "x": 67,
+      "y": 38,
+      "runway": "RWY_14R_32L",
+      "across": "h",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "HP_C3",
+      "name": "C3",
+      "x": 70,
+      "y": 38,
+      "runway": "RWY_14R_32L",
+      "across": "h",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "HP_P1",
+      "name": "P1",
+      "x": 64,
+      "y": 41,
+      "runway": "RWY_14R_32L",
+      "across": "h",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "HP_P2",
+      "name": "P2",
+      "x": 67,
+      "y": 41,
+      "runway": "RWY_14R_32L",
+      "across": "h",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "HP_P3",
+      "name": "P3",
+      "x": 70,
+      "y": 41,
+      "runway": "RWY_14R_32L",
+      "across": "h",
+      "requires": "terminal_2"
+    },
+    {
+      "id": "HP_Y1",
+      "name": "Y1",
+      "x": 54,
+      "y": 66,
+      "runway": "RWY_15_33",
+      "across": "h",
+      "requires": "terminal_2"
+    }
   ]
 }

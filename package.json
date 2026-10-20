@@ -45,7 +45,9 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "map:image": "node tools/map/generate-map.mjs",
+    "map:graph": "node tools/map/build-graph.mjs"
   },
   "private": true
 }
