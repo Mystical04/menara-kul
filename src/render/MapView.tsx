@@ -7,7 +7,7 @@ const MAP_WIDTH = 1120;
 const MAP_HEIGHT = 640;
 
 // Where the camera starts: between gates A3–A13 and runway 14R (virtual px)
-const START_FOCUS = { x: 660, y: 240 };
+const START_FOCUS = { x: 520, y: 240 };
 
 export function MapView() {
   const { width, height } = useWindowDimensions();

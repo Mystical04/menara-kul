@@ -274,6 +274,83 @@ for (const s of mvpStands)
     reachable(s, { mvpOnly: true, directed: true }).has('HP_C1'),
   ]);
 
+// ---------- 7c. airspace: arrivals, holds, missed approaches, departures ----------
+const air = layout.airspace;
+const mapW = layout.widthTiles * T;
+const mapH = layout.heightTiles * T;
+const fixes = new Map(air.fixes.map((f) => [f.id, f]));
+const airProblems = [];
+
+for (const f of air.fixes) {
+  if (f.x < 0 || f.x > mapW || f.y < 0 || f.y > mapH)
+    airProblems.push(`Fix ${f.id} is outside the map`);
+  const onEdge = f.x === 0 || f.x === mapW || f.y === 0 || f.y === mapH;
+  if ((f.kind === 'entry' || f.kind === 'exit') && !onEdge) {
+    airProblems.push(`Fix ${f.id} is an ${f.kind} but is not on the map edge`);
+  }
+}
+
+function checkFixes(owner, ids) {
+  for (const id of ids) if (!fixes.has(id)) airProblems.push(`${owner}: unknown fix ${id}`);
+}
+
+// finds a runway end by name, e.g. ('RWY_14R_32L', '14R')
+function findRunwayEnd(runwayId, endName) {
+  const rw = runwayMeta.find((r) => r.id === runwayId);
+  const end = rw?.ends.find((e) => e.name === endName);
+  if (!end) return null;
+  const other = rw.ends.find((e) => e !== end);
+  return {
+    end,
+    node: nodes.get(end.node),
+    otherNode: nodes.get(other.node),
+    dir: end.heading === 'east' ? 1 : -1,
+  };
+}
+
+for (const a of air.arrivals) {
+  checkFixes(a.id, [...a.route, a.hold, ...a.missedApproach]);
+  const re = findRunwayEnd(a.runway, a.end);
+  if (!re) {
+    airProblems.push(`${a.id}: runway end ${a.end} not found`);
+    continue;
+  }
+  a.threshold = re.end.node; // where the aircraft touches down
+  const faf = fixes.get(a.route.at(-1));
+  if (faf?.kind !== 'final-fix') {
+    airProblems.push(`${a.id}: route must end at a final-fix`);
+    continue;
+  }
+  if (faf.y !== re.node.y)
+    airProblems.push(
+      `${a.id}: ${faf.id} is not on the runway centreline (y ${faf.y}, runway y ${re.node.y})`,
+    );
+  if ((re.node.x - faf.x) * re.dir <= 0)
+    airProblems.push(`${a.id}: ${faf.id} is not in front of runway ${a.end}`);
+  if (fixes.get(a.hold)?.kind !== 'holding')
+    airProblems.push(`${a.id}: ${a.hold} is not a holding fix`);
+}
+
+for (const d of air.departures) {
+  checkFixes(d.id, d.route);
+  const re = findRunwayEnd(d.runway, d.end);
+  if (!re) {
+    airProblems.push(`${d.id}: runway end ${d.end} not found`);
+    continue;
+  }
+  d.lineUp = re.end.node; // take-off starts here...
+  d.rollTowards = re.otherNode.id; // ...and the roll heads towards the other end
+  const first = fixes.get(d.route[0]);
+  if (first && (first.x - re.otherNode.x) * re.dir <= 0)
+    airProblems.push(`${d.id}: first fix ${first.id} must be past the end of the runway`);
+  if (fixes.get(d.route.at(-1))?.kind !== 'exit')
+    airProblems.push(`${d.id}: route must end at an exit fix`);
+}
+
+if (!air.arrivals.some((a) => !a.requires)) airProblems.push('No MVP arrival route');
+if (!air.departures.some((d) => !d.requires)) airProblems.push('No MVP departure route');
+problems.push(...airProblems);
+
 // ---------- 8. write ----------
 const graph = {
   _about:
@@ -281,6 +358,7 @@ const graph = {
   nodes: [...nodes.values()].map(({ tile, ...n }) => n),
   edges,
   runways: runwayMeta,
+  airspace: { fixes: air.fixes, arrivals: air.arrivals, departures: air.departures },
 };
 mkdirSync(join(root, 'data'), { recursive: true });
 writeFileSync(join(root, 'data/klia-graph.json'), JSON.stringify(graph, null, 1) + '\n');
@@ -295,4 +373,4 @@ if (problems.length) {
   console.log(`\nWarnings (${problems.length}):`);
   for (const p of problems) console.log(`  - ${p}`);
 }
-process.exit(failed.length ? 1 : 0);
+process.exit(failed.length || airProblems.length ? 1 : 0);
