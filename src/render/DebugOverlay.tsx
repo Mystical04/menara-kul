@@ -3,25 +3,16 @@ import { useMemo } from 'react';
 
 import { getFix, getNode, KLIA } from '@/sim/klia';
 
-import { toDp, type PixelViewport } from './pixelViewport';
-
-type Props = { camX: number; camY: number; vp: PixelViewport };
-
-/** Draws the taxi graph and air routes on top of the map, so you can check they line up. */
-export function DebugOverlay({ camX, camY, vp }: Props) {
+/**
+ * Draws the taxi graph and air routes on top of the map, so you can check they line up.
+ * Draw it INSIDE the map's camera group: everything here is in map virtual px.
+ */
+export function DebugOverlay() {
   const p = useMemo(() => buildPaths(), []); // the graph never changes, so build the paths once
 
-  // Same transform as the map: shift by the camera, then scale virtual px -> dp.
-  // Everything inside this Group is drawn in map virtual px.
-  // The final -0.5 shift puts 1 px lines exactly on a pixel (the map's yellow centrelines)
+  // The -0.5 shift puts 1 px lines exactly on a pixel (the map's yellow centrelines)
   // instead of half-way between two pixels.
-  const transform = [
-    { translateX: toDp(-camX, vp) },
-    { translateY: toDp(-camY, vp) },
-    { scale: vp.scale / vp.pixelRatio },
-    { translateX: -0.5 },
-    { translateY: -0.5 },
-  ];
+  const transform = [{ translateX: -0.5 }, { translateY: -0.5 }];
 
   return (
     <Group transform={transform}>

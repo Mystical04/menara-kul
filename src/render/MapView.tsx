@@ -1,5 +1,6 @@
 import {
   Canvas,
+  Fill,
   FilterMode,
   Group,
   Image,
@@ -8,31 +9,30 @@ import {
   createPicture,
   useImage,
 } from '@shopify/react-native-skia';
-import { useState } from 'react';
-import { Pressable, useWindowDimensions } from 'react-native';
+import { useMemo, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { createDemo } from '@/sim/demo';
 import { tick } from '@/sim/world';
 
+import { MAP_HEIGHT, MAP_WIDTH } from './camera';
 import { DebugOverlay } from './DebugOverlay';
 import { drawPlanes } from './drawPlanes';
 import { LockBadge } from './LockBadge';
 import { LOCK_BADGES } from './lockBadges';
-import { getPixelViewport, toDp } from './pixelViewport';
+import { useCamera } from './useCamera';
 import { useGameLoop } from './useGameLoop';
 
 const EMPTY_PICTURE = createPicture(() => {});
-const MAP_WIDTH = 1120;
-const MAP_HEIGHT = 640;
 
 // Where the camera starts: final approach fix, gates A3–A13 and runway exits C7/C8 all in view
 const START_FOCUS = { x: 520, y: 240 };
 
 export function MapView() {
   const { width, height } = useWindowDimensions();
-  const vp = getPixelViewport(width, height);
-  const uiVp = getPixelViewport(width, height); // UI size stays the same at every zoom
+  const { camera, mapTransform, gesture: cameraGesture } = useCamera(width, height, START_FOCUS);
   const [showDebug, setShowDebug] = useState(false);
 
   // the simulation: created once (lazy initial state), lives as long as this screen
@@ -49,50 +49,40 @@ export function MapView() {
 
   const map = useImage(require('../../assets/map/klia-map-mvp.png'));
 
-  // Camera = top-left corner of the screen, in virtual px, kept inside the map
-  const camX = Math.round(clamp(START_FOCUS.x - vp.viewWidth / 2, 0, MAP_WIDTH - vp.viewWidth));
-  const camY = Math.round(clamp(START_FOCUS.y - vp.viewHeight / 2, 0, MAP_HEIGHT - vp.viewHeight));
+  // a quick tap (no drag) toggles the debug overlay in development builds
+  const gesture = useMemo(() => {
+    const tap = Gesture.Tap()
+      .enabled(__DEV__)
+      .runOnJS(true)
+      .onEnd(() => setShowDebug((v) => !v));
+    return Gesture.Simultaneous(cameraGesture, tap);
+  }, [cameraGesture]);
 
   return (
-    <Pressable disabled={!__DEV__} onPress={() => setShowDebug((v) => !v)}>
+    <GestureDetector gesture={gesture}>
       <Canvas style={{ width, height }}>
-        {map && (
-          <Image
-            image={map}
-            x={toDp(-camX, vp)}
-            y={toDp(-camY, vp)}
-            width={toDp(MAP_WIDTH, vp)}
-            height={toDp(MAP_HEIGHT, vp)}
-            fit="fill"
-            sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
-          />
-        )}
-        {showDebug && <DebugOverlay camX={camX} camY={camY} vp={vp} />}
-        <Group
-          transform={[
-            { translateX: toDp(-camX, vp) },
-            { translateY: toDp(-camY, vp) },
-            { scale: vp.scale / vp.pixelRatio },
-          ]}
-        >
+        <Fill color="#0B0E1A" />
+        {/* everything in map space shares one camera transform */}
+        <Group transform={mapTransform}>
+          {map && (
+            <Image
+              image={map}
+              x={0}
+              y={0}
+              width={MAP_WIDTH}
+              height={MAP_HEIGHT}
+              fit="fill"
+              sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
+            />
+          )}
+          {showDebug && <DebugOverlay />}
           <Picture picture={planes} />
         </Group>
+        {/* UI pinned to the map but drawn at a fixed size */}
         {LOCK_BADGES.map((b) => (
-          <LockBadge
-            key={b.unlockId}
-            x={b.x}
-            y={b.y}
-            camX={camX}
-            camY={camY}
-            mapVp={vp}
-            uiVp={uiVp}
-          />
+          <LockBadge key={b.unlockId} x={b.x} y={b.y} camera={camera} />
         ))}
       </Canvas>
-    </Pressable>
+    </GestureDetector>
   );
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), Math.max(min, max));
 }

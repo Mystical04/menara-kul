@@ -1,6 +1,8 @@
-import { Group, Rect } from '@shopify/react-native-skia';
+import { Group, Picture, Skia, createPicture } from '@shopify/react-native-skia';
+import { useDerivedValue } from 'react-native-reanimated';
 
-import type { PixelViewport } from './pixelViewport';
+import { NORMAL } from './camera';
+import type { Camera } from './useCamera';
 
 // 12 x 13 padlock. Each character is one pixel; '.' = transparent.
 const LOCK_ICON = [
@@ -24,61 +26,50 @@ const COLORS: Record<string, string> = {
   b: '#F2C14E', // Taxi yellow: body
   k: '#0B0E1A', // Night ink: keyhole
 };
-const ICON_W = 12;
-const ICON_H = LOCK_ICON.length;
 const PAD = 3; // plate border around the icon, in icon pixels
+const PLATE_W = LOCK_ICON[0].length + PAD * 2;
+const PLATE_H = LOCK_ICON.length + PAD * 2;
 
-type Props = {
-  x: number; // icon centre, map virtual px
-  y: number;
-  camX: number; // camera top-left, map virtual px
-  camY: number;
-  mapVp: PixelViewport; // how the MAP is scaled (changes with zoom)
-  uiVp: PixelViewport; // how UI is scaled (never changes with zoom)
-};
+/** Plate + padlock as one picture, in icon pixels, centred on (0, 0). Built once. */
+const LOCK_PICTURE = createPicture((canvas) => {
+  const paint = Skia.Paint();
+  paint.setAntiAlias(false);
+  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+    paint.setColor(Skia.Color(color));
+    canvas.drawRect(Skia.XYWHRect(x - PLATE_W / 2, y - PLATE_H / 2, w, h), paint);
+  };
+  rect(0, 0, PLATE_W, PLATE_H, '#5E6E91'); // Steel border
+  rect(1, 1, PLATE_W - 2, PLATE_H - 2, '#1C2440'); // Deep navy fill
+  LOCK_ICON.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (COLORS[ch]) rect(PAD + x, PAD + y, 1, 1, COLORS[ch]);
+    }),
+  );
+});
 
-export function LockBadge({ x, y, camX, camY, mapVp, uiVp }: Props) {
-  const pr = mapVp.pixelRatio;
-  const s = uiVp.scale; // device px per icon pixel: whole number, so it stays sharp
-  // Centre of the badge in device px, then its top-left corner snapped to a whole device pixel
-  const cx = (x - camX) * mapVp.scale;
-  const cy = (y - camY) * mapVp.scale;
-  const left = Math.round(cx - ((ICON_W + PAD * 2) * s) / 2);
-  const top = Math.round(cy - ((ICON_H + PAD * 2) * s) / 2);
-  const dp = (devicePx: number) => devicePx / pr;
+type Props = { x: number; y: number; camera: Camera }; // x, y = icon centre in map virtual px
 
-  const plateW = (ICON_W + PAD * 2) * s;
-  const plateH = (ICON_H + PAD * 2) * s;
-  const pixels = [];
-  for (let row = 0; row < ICON_H; row++) {
-    for (let col = 0; col < ICON_W; col++) {
-      const color = COLORS[LOCK_ICON[row][col]];
-      if (!color) continue;
-      pixels.push(
-        <Rect
-          key={`${row}-${col}`}
-          x={dp(left + (PAD + col) * s)}
-          y={dp(top + (PAD + row) * s)}
-          width={dp(s)}
-          height={dp(s)}
-          color={color}
-        />,
-      );
-    }
-  }
-
+/**
+ * A lock icon pinned to a spot on the map. Its POSITION follows the camera (pan and zoom),
+ * but its SIZE always uses the Normal scale, so it never shrinks in Overview.
+ */
+export function LockBadge({ x, y, camera }: Props) {
+  const { scales, pixelRatio } = camera;
+  const uiScale = scales[NORMAL];
+  const transform = useDerivedValue(() => {
+    const s = scales[camera.level.value];
+    // centre of the badge in device px, snapped to a whole pixel
+    const cx = Math.round((x - camera.x.value) * s);
+    const cy = Math.round((y - camera.y.value) * s);
+    return [
+      { translateX: cx / pixelRatio },
+      { translateY: cy / pixelRatio },
+      { scale: uiScale / pixelRatio },
+    ];
+  });
   return (
-    <Group>
-      {/* plate: 1-pixel Steel border with a Deep navy fill */}
-      <Rect x={dp(left)} y={dp(top)} width={dp(plateW)} height={dp(plateH)} color="#5E6E91" />
-      <Rect
-        x={dp(left + s)}
-        y={dp(top + s)}
-        width={dp(plateW - 2 * s)}
-        height={dp(plateH - 2 * s)}
-        color="#1C2440"
-      />
-      {pixels}
+    <Group transform={transform}>
+      <Picture picture={LOCK_PICTURE} />
     </Group>
   );
 }
