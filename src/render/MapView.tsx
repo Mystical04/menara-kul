@@ -1,5 +1,8 @@
 import { Canvas, FilterMode, Image, MipmapMode, useImage } from '@shopify/react-native-skia';
-import { useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { Pressable, useWindowDimensions } from 'react-native';
+
+import { DebugOverlay } from './DebugOverlay';
 import { LockBadge } from './LockBadge';
 import { LOCK_BADGES } from './lockBadges';
 import { getPixelViewport, toDp } from './pixelViewport';
@@ -13,6 +16,7 @@ export function MapView() {
   const { width, height } = useWindowDimensions();
   const vp = getPixelViewport(width, height);
   const uiVp = getPixelViewport(width, height); // UI size stays the same at every zoom
+  const [showDebug, setShowDebug] = useState(false);
 
   const map = useImage(require('../../assets/map/klia-map-mvp.png'));
 
@@ -21,30 +25,33 @@ export function MapView() {
   const camY = Math.round(clamp(START_FOCUS.y - vp.viewHeight / 2, 0, MAP_HEIGHT - vp.viewHeight));
 
   return (
-    <Canvas style={{ width, height }}>
-      {map && (
-        <Image
-          image={map}
-          x={toDp(-camX, vp)}
-          y={toDp(-camY, vp)}
-          width={toDp(MAP_WIDTH, vp)}
-          height={toDp(MAP_HEIGHT, vp)}
-          fit="fill"
-          sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
-        ></Image>
-      )}
-      {LOCK_BADGES.map((b) => (
-        <LockBadge
-          key={b.unlockId}
-          x={b.x}
-          y={b.y}
-          camX={camX}
-          camY={camY}
-          mapVp={vp}
-          uiVp={uiVp}
-        />
-      ))}
-    </Canvas>
+    <Pressable disabled={!__DEV__} onPress={() => setShowDebug((v) => !v)}>
+      <Canvas style={{ width, height }}>
+        {map && (
+          <Image
+            image={map}
+            x={toDp(-camX, vp)}
+            y={toDp(-camY, vp)}
+            width={toDp(MAP_WIDTH, vp)}
+            height={toDp(MAP_HEIGHT, vp)}
+            fit="fill"
+            sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
+          ></Image>
+        )}
+        {showDebug && <DebugOverlay camX={camX} camY={camY} vp={vp} />}
+        {LOCK_BADGES.map((b) => (
+          <LockBadge
+            key={b.unlockId}
+            x={b.x}
+            y={b.y}
+            camX={camX}
+            camY={camY}
+            mapVp={vp}
+            uiVp={uiVp}
+          />
+        ))}
+      </Canvas>
+    </Pressable>
   );
 }
 
