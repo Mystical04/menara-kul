@@ -129,9 +129,6 @@ export function applyCommand(ac: Aircraft, command: Command): CommandResult {
     case 'continueTaxi':
       next.stopped = false;
       break;
-    case 'pushBack':
-      next.gate = null; // the gate is free as soon as the aircraft leaves it
-      break;
   }
   return { ok: true, aircraft: next };
 }
@@ -147,7 +144,10 @@ export function applyEvent(ac: Aircraft, event: SimEvent): Aircraft {
     next.turnaroundLeft = event.turnaround;
     next.stopped = false;
   }
-  if (event.type === 'pushbackDone') next.stopped = false;
+  if (event.type === 'pushbackDone') {
+    next.stopped = false;
+    next.gate = null; // the stand is free once the aircraft is out on the taxilane
+  }
   return next;
 }
 

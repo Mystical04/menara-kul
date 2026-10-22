@@ -31,8 +31,9 @@ describe('aircraft state machine', () => {
     expect(ac).toMatchObject({ phase: 'atGate', turnaroundLeft: 60 });
     ac = { ...ac, turnaroundLeft: 0 }; // (the world's tick counts this down in task 2.3)
     ac = give(ac, { type: 'pushBack' });
-    expect(ac).toMatchObject({ phase: 'pushback', gate: null });
+    expect(ac).toMatchObject({ phase: 'pushback', gate: 'STAND_A3' }); // still on the stand
     ac = applyEvent(ac, { type: 'pushbackDone' });
+    expect(ac).toMatchObject({ phase: 'taxiOut', gate: null }); // now the stand is free
     ac = applyEvent(ac, { type: 'reachedHoldingPoint' });
     ac = give(ac, { type: 'lineUp' });
     ac = give(ac, { type: 'clearedForTakeoff' });

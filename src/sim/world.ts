@@ -17,14 +17,31 @@ import {
   HOLDING_FUEL_SECONDS,
   LANDING_EXIT,
   LIFTOFF_DISTANCE,
+  MINIMUM_FUEL_SECONDS,
   SPEED,
   TAKEOFF_ACCELERATION,
   TICK_SECONDS,
   TURNAROUND_SECONDS,
 } from './constants';
+import {
+  type Collision,
+  type ConflictType,
+  checkConflicts,
+  mustGoAround,
+  whoBlocks,
+} from './conflicts';
 import type { ArrivalRoute, DepartureRoute, GraphNode } from './graphTypes';
 import { KLIA, getFix, getNode } from './klia';
-import { findRoute } from './routing';
+import {
+  type PilotSituation,
+  type RadioCall,
+  RADIO_HISTORY,
+  atcCalls,
+  isWaitingForYou,
+  pilotCall,
+  taxiOutCalls,
+} from './radio';
+import { type Route, findRoute } from './routing';
 
 /** A point to fly or taxi to. `node` is set when the point is a graph node (ground). */
 export type Waypoint = { x: number; y: number; node?: string };
@@ -46,25 +63,55 @@ export type Plane = {
   rolled: number; // px travelled on the take-off roll
   arrival: ArrivalRoute | null;
   departure: DepartureRoute | null;
+  waitingFor: string | null; // callsign of the traffic it's stopped for (set every tick)
+  delay: number; // seconds this leg (arrival or departure) has spent waiting: scored in score.ts
 };
 
 export type WorldEvent = {
   time: number;
   planeId: string;
   callsign: string;
-  type: SimEvent['type'] | 'autoHold';
+  type: SimEvent['type'] | 'autoHold' | 'goAround' | 'runwayNotClear' | ConflictType;
+  otherId?: string; // the other aircraft, for conflicts
+  delay?: number; // on arrivedAtGate and airborne: how long that leg was delayed, in seconds
 };
 
 export type World = {
   time: number; // real seconds since the shift started
   planes: Map<string, Plane>;
   log: WorldEvent[]; // everything that happened, for the UI and for tests
+  radio: RadioCall[]; // what was said on the radio, oldest first
+  conflicts: Set<string>; // conflicts going on right now (see conflicts.ts)
+  collision: Collision | null; // set when two aircraft collide: the world stops
   nextId: number;
 };
 
 export function createWorld(): World {
-  return { time: 0, planes: new Map(), log: [], nextId: 1 };
+  return {
+    time: 0,
+    planes: new Map(),
+    log: [],
+    radio: [],
+    conflicts: new Set(),
+    collision: null,
+    nextId: 1,
+  };
 }
+
+/** Adds calls to the radio log, keeping only the last RADIO_HISTORY. */
+function say(world: World, ...calls: RadioCall[]) {
+  world.radio.push(...calls);
+  if (world.radio.length > RADIO_HISTORY) world.radio.splice(0, world.radio.length - RADIO_HISTORY);
+}
+const pilotSays = (world: World, plane: Plane, situation: PilotSituation) =>
+  say(world, pilotCall(plane, situation, world.time));
+
+/** Events after which the pilot calls you. */
+const CALL_AFTER: Partial<Record<SimEvent['type'], PilotSituation>> = {
+  vacatedRunway: 'vacated',
+  reachedHoldingPoint: 'readyForDeparture',
+  fuelOut: 'diverting',
+};
 
 // ---------- spawning ----------
 
@@ -73,6 +120,7 @@ export function spawnArrival(
   callsign: string,
   arrivalId: string,
   fuel = HOLDING_FUEL_SECONDS,
+  departureId = KLIA.airspace.departures[0].id, // the route it leaves by after its turnaround
 ): Plane {
   const arrival = KLIA.airspace.arrivals.find((a) => a.id === arrivalId);
   if (!arrival) throw new Error(`Unknown arrival route ${arrivalId}`);
@@ -80,10 +128,13 @@ export function spawnArrival(
   const plane = basePlane(newArrival(`P${world.nextId++}`, callsign, fuel), route[0].x, route[0].y);
   plane.arrival = arrival;
   plane.holdAt = arrival.hold;
-  plane.departure = KLIA.airspace.departures[0]; // which way it leaves after its turnaround
+  const departure = KLIA.airspace.departures.find((d) => d.id === departureId);
+  if (!departure) throw new Error(`Unknown departure route ${departureId}`);
+  plane.departure = departure;
   plane.speed = SPEED.air;
   plane.path = route.slice(1);
   world.planes.set(plane.ac.id, plane);
+  pilotSays(world, plane, 'inbound');
   return plane;
 }
 
@@ -106,6 +157,7 @@ export function spawnParked(
   plane.node = gate;
   plane.heading = noseHeading(stand);
   world.planes.set(plane.ac.id, plane);
+  if (turnaround <= 0) pilotSays(world, plane, 'readyToPush');
   return plane;
 }
 
@@ -127,6 +179,8 @@ function basePlane(ac: Aircraft, x: number, y: number): Plane {
     rolled: 0,
     arrival: null,
     departure: null,
+    waitingFor: null,
+    delay: 0,
   };
 }
 
@@ -138,7 +192,9 @@ export type WorldCommandResult = { ok: true } | { ok: false; reason: string };
 export function giveCommand(world: World, planeId: string, command: Command): WorldCommandResult {
   const plane = world.planes.get(planeId);
   if (!plane) return { ok: false, reason: 'No such aircraft' };
+  if (world.collision) return { ok: false, reason: 'Shift over' };
 
+  let route: Route | null = null; // the taxi route, for the radio call
   if (command.type === 'taxiToGate') {
     const occupiedBy = [...world.planes.values()].find(
       (p) => p !== plane && p.ac.gate === command.gate,
@@ -149,14 +205,17 @@ export function giveCommand(world: World, planeId: string, command: Command): Wo
         reason: `${getNode(command.gate).name} is occupied by ${occupiedBy.ac.callsign}`,
       };
     const from = taxiStartNode(plane);
-    if (!from || !findRoute(from, command.gate))
-      return { ok: false, reason: 'No taxi route to that gate' };
+    route = from ? findRoute(from, command.gate) : null;
+    if (!route) return { ok: false, reason: 'No taxi route to that gate' };
   }
 
   const result = applyCommand(plane.ac, command);
   if (!result.ok) return result;
   const before = plane.ac.phase;
   plane.ac = result.aircraft;
+  say(world, ...atcCalls(plane, command, world.time, route));
+  if (command.type === 'goAround')
+    world.log.push({ time: world.time, planeId, callsign: plane.ac.callsign, type: 'goAround' });
   if (plane.ac.phase !== before || command.type === 'taxiToGate') enterPhase(plane, before);
   return { ok: true };
 }
@@ -165,6 +224,7 @@ export function giveCommand(world: World, planeId: string, command: Command): Wo
 
 /** Moves the world forward by one fixed step. Call it 10 times per second. */
 export function tick(world: World, dt = TICK_SECONDS): void {
+  if (world.collision) return; // after a collision nothing moves any more
   world.time += dt;
   for (const plane of world.planes.values()) {
     plane.prevX = plane.x;
@@ -172,6 +232,18 @@ export function tick(world: World, dt = TICK_SECONDS): void {
     updatePlane(world, plane, dt);
   }
   for (const [id, plane] of world.planes) if (isFinished(plane.ac)) world.planes.delete(id);
+
+  // the radar: report conflicts that started this tick
+  for (const { type, a, b } of checkConflicts(world)) {
+    world.log.push({
+      time: world.time,
+      planeId: a.ac.id,
+      callsign: a.ac.callsign,
+      type,
+      otherId: b.ac.id,
+    });
+    if (type === 'separationLost') pilotSays(world, a, 'tcas');
+  }
 }
 
 function updatePlane(world: World, plane: Plane, dt: number) {
@@ -179,22 +251,69 @@ function updatePlane(world: World, plane: Plane, dt: number) {
   const raise = (event: SimEvent) => {
     const before = plane.ac.phase;
     plane.ac = applyEvent(plane.ac, event);
-    world.log.push({ time: world.time, planeId: ac.id, callsign: ac.callsign, type: event.type });
+    // block-in at the gate and wheels-up end a leg: report its delay and start counting afresh
+    const endsLeg = event.type === 'arrivedAtGate' || event.type === 'airborne';
+    world.log.push({
+      time: world.time,
+      planeId: ac.id,
+      callsign: ac.callsign,
+      type: event.type,
+      ...(endsLeg && { delay: Math.round(plane.delay) }),
+    });
+    if (endsLeg) plane.delay = 0;
     enterPhase(plane, before);
+    const situation = CALL_AFTER[event.type];
+    if (situation) pilotSays(world, plane, situation);
+    if (event.type === 'pushbackDone') {
+      // ground gives the taxi clearance straight away (taxi-out is automatic in the MVP)
+      say(
+        world,
+        ...taxiOutCalls(plane, findRoute(plane.node!, DEPARTURE_HOLDING_POINT), world.time),
+      );
+    }
   };
 
-  // timers
+  // delay: waiting for you (a clearance, a hold, a go-around) or for traffic
+  const delayed =
+    isWaitingForYou(plane) ||
+    plane.waitingFor !== null ||
+    ac.stopped ||
+    ac.phase === 'goAround' ||
+    ac.phase === 'linedUp';
+  if (delayed) plane.delay += dt;
+
+  // timers (the pilot calls when one crosses a line)
   if (ac.phase === 'approaching' || ac.phase === 'holding' || ac.phase === 'goAround') {
-    plane.ac = { ...plane.ac, fuelLeft: plane.ac.fuelLeft - dt };
+    plane.ac = { ...plane.ac, fuelLeft: ac.fuelLeft - dt };
     if (plane.ac.fuelLeft <= 0) return raise({ type: 'fuelOut' });
+    if (ac.fuelLeft >= MINIMUM_FUEL_SECONDS && plane.ac.fuelLeft < MINIMUM_FUEL_SECONDS)
+      pilotSays(world, plane, 'minimumFuel');
   }
   if (ac.phase === 'atGate' && ac.turnaroundLeft > 0) {
     plane.ac = { ...plane.ac, turnaroundLeft: Math.max(0, ac.turnaroundLeft - dt) };
+    if (plane.ac.turnaroundLeft === 0) pilotSays(world, plane, 'readyToPush');
+  }
+
+  // a pilot on short final goes around on their own if the runway isn't clear
+  if (mustGoAround(world, plane)) {
+    const result = applyCommand(plane.ac, { type: 'goAround' });
+    if (result.ok) plane.ac = result.aircraft;
+    world.log.push({
+      time: world.time,
+      planeId: ac.id,
+      callsign: ac.callsign,
+      type: 'runwayNotClear',
+    });
+    enterPhase(plane, 'final');
+    return pilotSays(world, plane, 'goingAround');
   }
 
   // movement
   if (plane.orbit) return circle(plane, dt);
   if (ac.stopped) return;
+  const blocker = whoBlocks(world, plane); // traffic ahead, or a crew waiting for the taxilane
+  plane.waitingFor = blocker?.ac.callsign ?? null;
+  if (blocker) return;
   if (ac.phase === 'landing') plane.speed = landingSpeed(plane);
   if (ac.phase === 'takeoff') plane.speed += TAKEOFF_ACCELERATION * dt;
 
@@ -213,7 +332,8 @@ function updatePlane(world: World, plane: Plane, dt: number) {
       const held = applyCommand(plane.ac, { type: 'hold' });
       if (held.ok) plane.ac = held.aircraft;
       world.log.push({ time: world.time, planeId: ac.id, callsign: ac.callsign, type: 'autoHold' });
-      return enterPhase(plane, 'approaching');
+      enterPhase(plane, 'approaching');
+      return pilotSays(world, plane, 'noClearance');
     }
     case 'final':
       return raise({ type: 'touchdown' });
@@ -231,7 +351,7 @@ function updatePlane(world: World, plane: Plane, dt: number) {
       return raise({ type: 'missedApproachDone' });
     case 'holding': // reached the holding fix: start circling
       startOrbit(plane);
-      return;
+      return pilotSays(world, plane, 'inHold');
     case 'linedUp': // on the runway: face down it, ready to go
       plane.heading = runwayHeading(plane);
       return;
@@ -331,8 +451,9 @@ function enterPhase(plane: Plane, from: Aircraft['phase']) {
       break;
     }
     case 'takeoff': {
+      // finish rolling onto the runway first (if cleared early), then go down the centreline
       const far = getNode(plane.departure!.rollTowards);
-      setPath(plane, [nodePoint(far)], 0);
+      setPath(plane, [...plane.path.slice(plane.next), nodePoint(far)], 0);
       plane.rolled = 0;
       break;
     }

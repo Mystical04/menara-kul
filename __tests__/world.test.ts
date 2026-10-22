@@ -73,7 +73,7 @@ describe('world', () => {
     ok(giveCommand(world, plane.ac.id, { type: 'goAround' }));
     runUntil(world, () => plane.orbit !== null);
     expect(plane.holdAt).toBe('HOLD_N');
-    expect(eventsOf(world, plane)).toEqual(['missedApproachDone']);
+    expect(eventsOf(world, plane)).toEqual(['goAround', 'missedApproachDone']);
   });
 
   it('keeps flying along the runway line after a go-around before turning', () => {

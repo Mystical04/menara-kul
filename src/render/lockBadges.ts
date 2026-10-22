@@ -1,4 +1,7 @@
-/** One lock icon per locked area. x, y = centre of the icon, in map virtual px. */
+/**
+ * Lock icons on locked areas. x, y = centre of the icon, in map virtual px.
+ * An unlock that opens areas far apart (e.g. Terminal 2 + its runway) gets one icon per area.
+ */
 export type LockBadgeInfo = {
   unlockId: string; // matches "requires" in tools/map/klia-layout.json
   name: string;
@@ -19,5 +22,13 @@ export const LOCK_BADGES: LockBadgeInfo[] = [
     cost: '2,000 RP · 30★',
     x: 520,
     y: 424,
+  },
+  // same unlock, second padlock: the runway is far from the terminal and would look open without one
+  {
+    unlockId: 'terminal_2',
+    name: 'Terminal 2 + Runway 15/33',
+    cost: '2,000 RP · 30★',
+    x: 620,
+    y: 544,
   },
 ];
