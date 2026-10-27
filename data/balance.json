@@ -1,0 +1,54 @@
+{
+  "_about": "Every number that changes how Menara KUL plays. Distances are map px (1 px = 10 m), times are seconds of game time. Change one thing at a time, run `npx jest balance`, then play a shift.",
+  "speed": {
+    "air": 40,
+    "final": 30,
+    "landingTouchdown": 30,
+    "landingExit": 8,
+    "taxi": 10,
+    "pushback": 4
+  },
+  "takeoff": {
+    "acceleration": 12,
+    "liftoffDistance": 220
+  },
+  "turnaroundSeconds": 60,
+  "holdingFuelSeconds": 120,
+  "minimumFuelSeconds": 30,
+  "conflict": {
+    "shortFinal": 60,
+    "airSeparation": 40,
+    "airCollision": 8,
+    "groundSeparation": 10,
+    "groundCollision": 6,
+    "followDistance": 20,
+    "giveWayAngleDegrees": 36,
+    "release": 1.25
+  },
+  "score": {
+    "points": {
+      "landing": 100,
+      "departure": 100,
+      "onTime": 50,
+      "late": -50,
+      "goAround": -50,
+      "diversion": -300,
+      "nearMiss": -200,
+      "runwayIncursion": -300
+    },
+    "onTimeDelay": 45,
+    "lateDelay": 120,
+    "starLevels": [0.4, 0.65, 0.85]
+  },
+  "firstShift": {
+    "seed": 1,
+    "length": 600,
+    "arrivals": 8,
+    "firstArrival": 5,
+    "lastArrival": 420,
+    "minArrivalGap": 40,
+    "departures": 3,
+    "firstDeparture": 20,
+    "lastDeparture": 240
+  }
+}

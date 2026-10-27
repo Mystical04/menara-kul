@@ -7,7 +7,7 @@ import { type UpcomingFlight, clockText, upcomingFlights } from '@/sim/upcoming'
 import { PALETTE, UI_FONT } from './theme';
 import { useUiRefresh } from './useUiRefresh';
 
-const ROWS = 6; // how many upcoming flights to show
+const ROWS = 3; // how many upcoming flights to show (the strip board needs the rest of the column)
 const SOON = 20; // seconds: the countdown turns yellow, time to plan for it
 
 type Props = {
@@ -15,21 +15,21 @@ type Props = {
   onSelect: (planeId: string) => void; // tap a departure to select its parked aircraft
 };
 
-/** Top-right board: the next arrivals and departures, so you can plan before they call. */
+/** In the right-hand column: the next arrivals and departures, so you can plan before they call. */
 export function ScheduleBoard({ shift, onSelect }: Props) {
   // `world` is mutated in place, so the React Compiler would cache a stale board
   'use no memo';
   useUiRefresh(250);
   const [open, setOpen] = useState(true);
 
-  const flights = upcomingFlights(shift).slice(0, ROWS);
-  const timeLeft = shift.config.length - shift.world.time;
+  const upcoming = upcomingFlights(shift);
+  const flights = upcoming.slice(0, ROWS);
 
   return (
     <View style={styles.board}>
       <Pressable style={styles.header} onPress={() => setOpen((v) => !v)}>
         <Text style={styles.title}>{open ? '-' : '+'} NEXT</Text>
-        <Text style={styles.clock}>SHIFT {clockText(timeLeft)}</Text>
+        <Text style={styles.count}>{upcoming.length} TO COME</Text>
       </Pressable>
       {open &&
         (flights.length === 0 ? (
@@ -65,10 +65,6 @@ function Row({ flight, onSelect }: { flight: UpcomingFlight; onSelect: Props['on
 
 const styles = StyleSheet.create({
   board: {
-    position: 'absolute',
-    right: 8,
-    top: 52, // under the pause button
-    width: 180,
     backgroundColor: PALETTE.ink,
     borderColor: PALETTE.slate,
     borderWidth: 2,
@@ -81,7 +77,7 @@ const styles = StyleSheet.create({
     backgroundColor: PALETTE.navy,
   },
   title: { fontFamily: UI_FONT, fontSize: 12, color: PALETTE.yellow, letterSpacing: 2 },
-  clock: { fontFamily: UI_FONT, fontSize: 12, color: PALETTE.mist },
+  count: { fontFamily: UI_FONT, fontSize: 10, color: PALETTE.steel },
   empty: { fontFamily: UI_FONT, fontSize: 12, color: PALETTE.steel, padding: 6 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 3 },
   rowPressed: { backgroundColor: PALETTE.slate },

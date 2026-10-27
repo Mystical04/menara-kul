@@ -1,6 +1,6 @@
 import { runAutopilot } from '../src/sim/autopilot';
 import type { ScheduledFlight } from '../src/sim/schedule';
-import { POINTS, scoreShift } from '../src/sim/score';
+import { LATE_DELAY, POINTS, scoreShift } from '../src/sim/score';
 import { createShift } from '../src/sim/shift';
 import { type World, createWorld, giveCommand, spawnArrival, tick } from '../src/sim/world';
 
@@ -42,9 +42,9 @@ describe('scoreShift', () => {
     expect(scoreShift(world, ONE_ARRIVAL).points).toBe(POINTS.landing + POINTS.onTime);
   });
 
-  it('two minutes in the hold makes the arrival late', () => {
-    const world = arrivalToGate(120);
-    expect(world.log.find((e) => e.type === 'arrivedAtGate')!.delay).toBeGreaterThan(90);
+  it('a long time in the hold makes the arrival late', () => {
+    const world = arrivalToGate(LATE_DELAY + 10);
+    expect(world.log.find((e) => e.type === 'arrivedAtGate')!.delay).toBeGreaterThan(LATE_DELAY);
     expect(lineOf(world, 'Late').count).toBe(1);
     expect(scoreShift(world, ONE_ARRIVAL).points).toBe(POINTS.landing + POINTS.late);
   });

@@ -1,4 +1,11 @@
-import { DashPathEffect, Group, Path, Skia, type SkPath } from '@shopify/react-native-skia';
+import {
+  DashPathEffect,
+  Group,
+  Path,
+  Skia,
+  type SkPath,
+  type SkPathBuilder,
+} from '@shopify/react-native-skia';
 import { useMemo } from 'react';
 
 import { getFix, getNode, KLIA } from '@/sim/klia';
@@ -42,7 +49,8 @@ export function DebugOverlay() {
 // ---------- build all overlay shapes from the graph (runs once) ----------
 
 function buildPaths() {
-  const make = () => Skia.Path.Make();
+  // Skia paths are immutable: draw into builders, then turn each into a finished SkPath
+  const make = () => Skia.PathBuilder.Make();
   const p = {
     taxiEdges: make(),
     lockedEdges: make(),
@@ -77,7 +85,7 @@ function buildPaths() {
   }
 
   for (const n of KLIA.nodes) {
-    const square = (path: SkPath, size: number) =>
+    const square = (path: SkPathBuilder, size: number) =>
       path.addRect(Skia.XYWHRect(n.x - size / 2, n.y - size / 2, size, size));
     if (n.kind === 'holding') square(p.holdingNodes, 3);
     else if (n.kind === 'runway-end' || n.kind === 'runway-point') square(p.runwayNodes, 3);
@@ -97,18 +105,21 @@ function buildPaths() {
     if (f.kind === 'holding') p.holds.addCircle(f.x, f.y, f.radius ?? 24);
     else p.fixes.addRect(Skia.XYWHRect(f.x - 2, f.y - 2, 4, 4));
   }
-  return p;
+
+  const built = {} as Record<keyof typeof p, SkPath>;
+  for (const key of Object.keys(p) as (keyof typeof p)[]) built[key] = p[key].detach();
+  return built;
 }
 
 type Point = { x: number; y: number };
 
-function polyline(path: SkPath, points: Point[]) {
+function polyline(path: SkPathBuilder, points: Point[]) {
   path.moveTo(points[0].x, points[0].y);
   for (const pt of points.slice(1)) path.lineTo(pt.x, pt.y);
 }
 
 /** Small arrowhead in the middle of a one-way edge, pointing the allowed way. */
-function addArrow(path: SkPath, a: Point, b: Point) {
+function addArrow(path: SkPathBuilder, a: Point, b: Point) {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   if (len < 8) return;
   const ux = (b.x - a.x) / len; // unit vector along the edge

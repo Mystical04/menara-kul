@@ -3,6 +3,8 @@
  * Made from a seed, so the same seed always gives the same shift.
  * Pure simulation code: no React.
  */
+import balance from '../../data/balance.json';
+
 import { AIRLINES } from './airlines';
 import { KLIA } from './klia';
 import { type Random, createRandom, pick, pickWeighted, randomInt, shuffle } from './random';
@@ -39,18 +41,8 @@ export type ShiftConfig = {
   lastDeparture: number;
 };
 
-/** Phase 3's one shift: 10 minutes on runway 14R. Tuned in task 3.6. */
-export const FIRST_SHIFT: ShiftConfig = {
-  seed: 1,
-  length: 600,
-  arrivals: 10,
-  firstArrival: 5,
-  lastArrival: 420,
-  minArrivalGap: 30,
-  departures: 3,
-  firstDeparture: 20,
-  lastDeparture: 240,
-};
+/** Phase 3's one shift: 10 minutes on runway 14R (the numbers are in data/balance.json). */
+export const FIRST_SHIFT: ShiftConfig = balance.firstShift;
 
 // only what's open in the MVP
 const ARRIVAL_ROUTES = KLIA.airspace.arrivals.filter((a) => !a.requires).map((a) => a.id);

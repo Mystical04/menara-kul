@@ -1,18 +1,22 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MenuButton } from './MenuButton';
 import { PALETTE, UI_FONT } from './theme';
 
-/** The ‖ button, top-right of the game screen. */
-export function PauseButton({ onPress }: { onPress: () => void }) {
+/**
+ * The ☰ button that opens the menu (the game screen decides where it goes).
+ * Pausing alone is the speed control's job; this is for Restart and Quit.
+ */
+export function GameMenuButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
       hitSlop={6}
-      accessibilityLabel="Pause"
-      style={({ pressed }) => [styles.pauseButton, pressed && styles.pauseButtonPressed]}
+      accessibilityLabel="Menu"
+      style={({ pressed }) => [styles.menuButton, pressed && styles.menuButtonPressed]}
     >
+      <View style={styles.bar} />
       <View style={styles.bar} />
       <View style={styles.bar} />
     </Pressable>
@@ -25,8 +29,9 @@ type Props = {
   onRestart: () => void;
 };
 
-/** Covers the game while paused: nothing moves and the map can't be tapped underneath. */
+/** Covers the game while open: nothing moves and the map can't be tapped underneath. */
 export function PauseMenu({ timeLeft, onResume, onRestart }: Props) {
+  const router = useRouter();
   return (
     <View style={styles.overlay}>
       <Text style={styles.title}>PAUSED</Text>
@@ -41,22 +46,18 @@ export function PauseMenu({ timeLeft, onResume, onRestart }: Props) {
 }
 
 const styles = StyleSheet.create({
-  pauseButton: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
+  menuButton: {
     width: 44,
-    height: 36,
-    flexDirection: 'row',
+    height: 40, // same height as the speed buttons
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 5,
+    gap: 3,
     backgroundColor: PALETTE.ink,
     borderColor: PALETTE.steel,
     borderWidth: 2,
   },
-  pauseButtonPressed: { backgroundColor: PALETTE.slate },
-  bar: { width: 5, height: 14, backgroundColor: PALETTE.white },
+  menuButtonPressed: { backgroundColor: PALETTE.slate },
+  bar: { width: 18, height: 3, backgroundColor: PALETTE.white },
   overlay: {
     position: 'absolute',
     top: 0,

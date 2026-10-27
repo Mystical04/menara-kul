@@ -7,7 +7,7 @@ type Props = {
   onToggleDebug: () => void;
 };
 
-/** Development builds only: the taxi-graph overlay switch, left of the pause button. */
+/** Switches for development builds only: graph overlay. */
 export function DevToolbar({ debug, onToggleDebug }: Props) {
   return (
     <View style={styles.bar}>
@@ -25,7 +25,7 @@ function Toggle({ label, on, onPress }: { label: string; on: boolean; onPress: (
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', top: 8, right: 60, flexDirection: 'row', gap: 6 },
+  bar: { flexDirection: 'row', gap: 6 }, // sits at the bottom of the right-hand column
   toggle: {
     minHeight: 36,
     justifyContent: 'center',

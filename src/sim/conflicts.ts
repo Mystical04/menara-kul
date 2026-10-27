@@ -4,8 +4,8 @@
  *
  *   Runway       one aircraft at a time. A pilot on short final goes around if it isn't clear;
  *                two aircraft on it at once is a runway incursion.
- *   Air          flying aircraft must stay airSeparation apart. Aircraft circling a hold are
- *                stacked at different heights, so they don't count.
+ *   Air          flying aircraft must stay airSeparation apart. Holding aircraft are at the
+ *                holding level, above the approaches, so they don't count.
  *   Ground       taxiing aircraft stop behind traffic ahead; push-back crews wait for traffic in
  *                the taxilane; arrivals wait before a junction a departure still has to pass.
  *   Collision    two aircraft closer than the collision distance: the shift is over.
@@ -16,7 +16,9 @@ import { getNode } from './klia';
 import { findRoute } from './routing';
 import type { Plane, World } from './world';
 
-const FLYING: Phase[] = ['approaching', 'holding', 'final', 'goAround', 'climbOut'];
+// not 'holding': aircraft on their way to a hold or circling it climb to the holding level,
+// above the approach traffic, so they never conflict with it (real ATC keeps them apart by height)
+const FLYING: Phase[] = ['approaching', 'final', 'goAround', 'climbOut'];
 const ON_RUNWAY: Phase[] = ['landing', 'linedUp', 'takeoff'];
 const ON_GROUND: Phase[] = [
   'landing',
@@ -35,7 +37,7 @@ export type ConflictType = 'separationLost' | 'taxiConflict' | 'runwayIncursion'
 export type Collision = { time: number; planeIds: [string, string]; x: number; y: number };
 
 /** Flying and not circling a hold (holding aircraft are stacked above everyone else). */
-const isFlying = (p: Plane) => FLYING.includes(p.ac.phase) && !p.orbit;
+const isFlying = (p: Plane) => FLYING.includes(p.ac.phase);
 const isOnGround = (p: Plane) => ON_GROUND.includes(p.ac.phase);
 const runwayOf = (p: Plane) => (p.ac.phase === 'landing' ? p.arrival?.runway : p.departure?.runway);
 const isOnRunway = (p: Plane) => ON_RUNWAY.includes(p.ac.phase);

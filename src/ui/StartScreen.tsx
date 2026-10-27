@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { PALETTE, UI_FONT } from './theme';
 
 /** Title screen: what the game is, the shift you're about to work, and the way in. */
 export function StartScreen() {
+  const router = useRouter();
   const minutes = Math.round(FIRST_SHIFT.length / 60);
 
   return (

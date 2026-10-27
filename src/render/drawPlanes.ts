@@ -134,7 +134,7 @@ function drawPosition(plane: Plane, alpha: number) {
 
 /** Dashed cyan line from the plane through the rest of its path (or round its hold while circling). */
 function trackingLine(canvas: SkCanvas, plane: Plane, alpha: number, time: number) {
-  const path = Skia.Path.Make();
+  const path = Skia.PathBuilder.Make(); // paths are immutable: build, then detach() below
   // +0.5: a 1 px line centred on a pixel centre covers exactly one pixel (no blur)
   if (plane.orbit) {
     path.addCircle(
@@ -157,7 +157,7 @@ function trackingLine(canvas: SkCanvas, plane: Plane, alpha: number, time: numbe
   // a negative, growing phase moves the dashes forward along the path
   const period = DASH[0] + DASH[1];
   paint.setPathEffect(Skia.PathEffect.MakeDash(DASH, -((time * DASH_SPEED) % period)));
-  canvas.drawPath(path, paint);
+  canvas.drawPath(path.detach(), paint);
 }
 
 /** A gate number on a dark plate, on the terminal wall in front of the stand's nose. */

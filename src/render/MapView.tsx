@@ -10,7 +10,7 @@ import {
   useImage,
 } from '@shopify/react-native-skia';
 import { useEffect, useState } from 'react';
-import { AppState, BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppState, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 
@@ -18,20 +18,26 @@ import { type Command, type CommandType } from '@/sim/aircraft';
 import type { ShiftConfig } from '@/sim/schedule';
 import { scoreShift } from '@/sim/score';
 import { freeGates, planeAt, standAt } from '@/sim/select';
-import { createShift } from '@/sim/shift';
+import { type Shift, createShift } from '@/sim/shift';
 import { clockText } from '@/sim/upcoming';
 import { giveCommand, tick } from '@/sim/world';
+import { Briefing } from '@/ui/Briefing';
 import { ControlPanel } from '@/ui/ControlPanel';
 import { DevToolbar } from '@/ui/DevToolbar';
-import { PauseButton, PauseMenu } from '@/ui/PauseMenu';
+import { Hud } from '@/ui/Hud';
+import { GameMenuButton, PauseMenu } from '@/ui/PauseMenu';
 import { RadioLog } from '@/ui/RadioLog';
 import { ScheduleBoard } from '@/ui/ScheduleBoard';
 import { ShiftReport } from '@/ui/ShiftReport';
+import { SpeedControl } from '@/ui/SpeedControl';
+import { StripBoard } from '@/ui/StripBoard';
+import { PALETTE, UI_FONT } from '@/ui/theme';
 import { useRadioVoice } from '@/ui/useRadioVoice';
 
 import { MAP_HEIGHT, MAP_WIDTH, NORMAL, OVERVIEW } from './camera';
 import { DebugOverlay } from './DebugOverlay';
 import { drawPlanes } from './drawPlanes';
+import type { Speed } from './gameClock';
 import { LockBadge } from './LockBadge';
 import { LOCK_BADGES } from './lockBadges';
 import { useCamera } from './useCamera';
@@ -40,6 +46,7 @@ import { useGameLoop } from './useGameLoop';
 const EMPTY_PICTURE = createPicture(() => {});
 const TOUCH_RADIUS = 16; // virtual px at Normal zoom = a 32 x 32 touch target (~9 mm)
 const MESSAGE_SECONDS = 3;
+const SIDE_WIDTH = 168; // the right-hand column: HUD, schedule, strip board
 
 // Where the camera starts: final approach fix, gates A3–A13 and runway exits C7/C8 all in view
 const START_FOCUS = { x: 520, y: 240 };
@@ -57,7 +64,7 @@ export function MapView({ config, onRetry, onNext }: Props) {
   const { camera, mapTransform, gesture: cameraGesture } = useCamera(width, height, START_FOCUS);
 
   const [showDebug, setShowDebug] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // Resume / Restart / Quit: freezes the game
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false); // waiting for the player to tap a gate
   const [message, setMessage] = useState<string | null>(null);
@@ -66,13 +73,15 @@ export function MapView({ config, onRetry, onNext }: Props) {
   const [shift] = useState(() => createShift(config));
   const [over, setOver] = useState(false); // time is up, or a collision
   const [showReport, setShowReport] = useState(false);
-  // read radio calls out loud (silent while paused, and once the shift is over)
-  useRadioVoice(shift.world, !paused && !over);
+  const [started, setStarted] = useState(false); // the briefing is read and START pressed
+  const [speed, setSpeed] = useState<Speed>(0); // 0 = paused: the clock waits for START
+  // read radio calls out loud (quiet while paused, in the menu, and once the shift is over)
+  useRadioVoice(shift.world, !over && speed > 0 && !menuOpen);
   // the planes as one picture; updated every frame WITHOUT re-rendering React
   const planes = useSharedValue(EMPTY_PICTURE);
   const map = useImage(require('../../assets/map/klia-map-mvp.png'));
   useGameLoop({
-    paused,
+    speed: menuOpen ? 0 : speed, // the menu freezes time without changing the chosen speed
     onTick: () => {
       if (shift.isOver()) {
         setOver(true); // the world stays frozen as it was at the end
@@ -91,18 +100,18 @@ export function MapView({ config, onRetry, onNext }: Props) {
       ),
   });
 
-  // leaving the app (home button, a call, another app) pauses the shift
+  // pause when the app goes to the background (a phone call, switching apps)
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') setPaused(true);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') setSpeed(0);
     });
-    return () => sub.remove();
+    return () => subscription.remove();
   }, []);
 
-  // Android back button: opens the pause menu (or closes it) instead of quitting mid-shift
+  // Android back button: opens the menu (or closes it) instead of quitting mid-shift
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setPaused((p) => !p);
+      setMenuOpen((open) => !open);
       return true; // handled: don't leave the screen
     });
     return () => sub.remove();
@@ -112,6 +121,7 @@ export function MapView({ config, onRetry, onNext }: Props) {
   useEffect(() => {
     if (!over) return;
     const id = setTimeout(() => setShowReport(true), shift.world.collision ? CRASH_PAUSE_MS : 0);
+    if (__DEV__) logShiftForPlaytest(shift); // read it in the Metro terminal after a friend's shift
     return () => clearTimeout(id);
   }, [over, shift]);
 
@@ -188,14 +198,13 @@ export function MapView({ config, onRetry, onNext }: Props) {
         </Canvas>
       </GestureDetector>
 
+      {speed === 0 && started && !over && !menuOpen && (
+        <View style={styles.pausedBox} pointerEvents="none">
+          <Text style={styles.paused}>PAUSED</Text>
+        </View>
+      )}
       <RadioLog
         world={shift.world}
-        onSelect={(id) => {
-          if (!picking && shift.world.planes.has(id)) setSelectedId(id);
-        }}
-      />
-      <ScheduleBoard
-        shift={shift}
         onSelect={(id) => {
           if (!picking && shift.world.planes.has(id)) setSelectedId(id);
         }}
@@ -211,15 +220,47 @@ export function MapView({ config, onRetry, onNext }: Props) {
           setMessage(null);
         }}
       />
-      {__DEV__ && <DevToolbar debug={showDebug} onToggleDebug={() => setShowDebug((v) => !v)} />}
-      {!over && <PauseButton onPress={() => setPaused(true)} />}
+      {/* right-hand column: clock and score, what's coming, the strip board, and (in development) the switches */}
+      <View style={styles.side}>
+        <Hud shift={shift} />
+        <SpeedControl speed={speed} onChange={setSpeed} />
+        <ScheduleBoard
+          shift={shift}
+          onSelect={(id) => {
+            if (!picking && shift.world.planes.has(id)) setSelectedId(id);
+          }}
+        />
+        <StripBoard
+          world={shift.world}
+          selectedId={selectedId}
+          onSelect={(id) => {
+            if (!picking) setSelectedId(id);
+          }}
+        />
+        {__DEV__ && <DevToolbar debug={showDebug} onToggleDebug={() => setShowDebug((v) => !v)} />}
+      </View>
+      {started && !over && (
+        <View style={styles.menuButton}>
+          <GameMenuButton onPress={() => setMenuOpen(true)} />
+        </View>
+      )}
 
       {/* last, so they cover everything above */}
-      {paused && !showReport && (
+      {menuOpen && started && !showReport && (
         <PauseMenu
           timeLeft={clockText(shift.config.length - shift.world.time)}
-          onResume={() => setPaused(false)}
+          onResume={() => setMenuOpen(false)}
           onRestart={onRetry}
+        />
+      )}
+      {!started && (
+        <Briefing
+          config={shift.config}
+          onStart={() => {
+            setStarted(true);
+            setSpeed(1);
+            setMenuOpen(false); // in case Android back was pressed during the briefing
+          }}
         />
       )}
       {showReport && (
@@ -233,4 +274,39 @@ export function MapView({ config, onRetry, onNext }: Props) {
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+/** One line per shift in the Metro terminal: the score, and how long each leg waited. */
+function logShiftForPlaytest(shift: Shift) {
+  const score = scoreShift(shift.world, shift.schedule);
+  const legs = shift.world.log
+    .filter((e) => e.delay !== undefined)
+    .map((e) => `${e.callsign}${e.type === 'airborne' ? ' dep' : ' arr'} +${e.delay}s`);
+  console.log(
+    `[playtest] seed ${shift.config.seed}: ${score.points}/${score.best}, ${score.stars} stars,`,
+    score.lines.filter((l) => l.count > 0).map((l) => `${l.label} x${l.count}`),
+    legs,
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  side: { position: 'absolute', top: 8, right: 8, bottom: 8, width: SIDE_WIDTH, gap: 6 },
+  menuButton: { position: 'absolute', top: 8, right: 8 + SIDE_WIDTH + 6 }, // just left of the column
+  pausedBox: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: SIDE_WIDTH, // centred on the map, not under the right-hand column
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paused: {
+    fontFamily: UI_FONT,
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: PALETTE.white,
+    backgroundColor: 'rgba(11, 14, 26, 0.7)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+});

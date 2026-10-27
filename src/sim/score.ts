@@ -1,25 +1,19 @@
 /**
  * Scoring a shift, worked out from the world's log (so it can be shown live by the HUD too).
  * Every flight has up to two legs: the arrival (ends at block-in on the stand) and the
- * departure (ends at wheels-up). A leg is ON TIME if it waited 30 s or less for you or for
- * traffic, LATE if it waited more than 90 s. Pure simulation code: no React.
+ * departure (ends at wheels-up). A leg is ON TIME if it waited ON_TIME_DELAY seconds or less
+ * for you or for traffic, LATE if it waited more than LATE_DELAY. Pure simulation code: no React.
  */
+import balance from '../../data/balance.json';
+
 import type { ScheduledFlight } from './schedule';
 import type { World, WorldEvent } from './world';
 
-export const POINTS = {
-  landing: 100,
-  departure: 100,
-  onTime: 50, // per leg
-  late: -50, // per leg
-  goAround: -50, // yours or the pilot's ("runway not clear")
-  diversion: -300,
-  nearMiss: -200, // loss of separation in the air, or too close on the ground
-  runwayIncursion: -300,
-};
-export const ON_TIME_DELAY = 30; // seconds of waiting a leg can have and still be on time
-export const LATE_DELAY = 90; // more waiting than this and the leg is late
-export const STAR_LEVELS = [0.4, 0.65, 0.85]; // share of the best possible score for 1, 2, 3 stars
+// the numbers live in data/balance.json
+export const POINTS = balance.score.points; // per landing, departure, on-time or late leg, mistake
+export const ON_TIME_DELAY = balance.score.onTimeDelay; // seconds a leg can wait and be on time
+export const LATE_DELAY = balance.score.lateDelay; // more waiting than this and the leg is late
+export const STAR_LEVELS = balance.score.starLevels; // share of the best score for 1, 2, 3 stars
 
 export type ScoreLine = { label: string; count: number; points: number };
 
