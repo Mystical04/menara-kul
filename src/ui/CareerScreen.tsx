@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CAREER, type CareerShift, isOpen, starsOf, totalStars } from '@/sim/career';
+import { runwayForWind, windText } from '@/sim/runways';
 import { useCareer } from '@/store/career';
 
 import { MapBackdrop } from './MapBackdrop';
@@ -68,7 +69,7 @@ type CardProps = {
 };
 
 function ShiftCard({ shift, number, stars, played, open, lockedBy, onPress }: CardProps) {
-  const { arrivals, departures } = shift.config;
+  const { arrivals, departures, wind } = shift.config;
   return (
     <Pressable
       onPress={onPress}
@@ -82,6 +83,9 @@ function ShiftCard({ shift, number, stars, played, open, lockedBy, onPress }: Ca
       <Text style={styles.cardAbout}>{shift.about}</Text>
       <Text style={styles.cardTraffic}>
         {arrivals} ARR · {departures} DEP
+      </Text>
+      <Text style={styles.cardWind}>
+        RWY {runwayForWind(wind).name} · WIND {windText(wind)}
       </Text>
       {open ? (
         <Text style={styles.cardStars}>{played ? starText(stars) : 'NOT PLAYED YET'}</Text>
@@ -134,6 +138,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   cardTraffic: { fontFamily: UI_FONT, fontSize: 12, color: PALETTE.cyan },
+  cardWind: { fontFamily: UI_FONT, fontSize: 11, color: PALETTE.mist },
   cardStars: { fontFamily: UI_FONT, fontSize: 20, color: PALETTE.yellow },
   cardLocked: { fontFamily: UI_FONT, fontSize: 11, color: PALETTE.amber },
   hint: { fontFamily: UI_FONT, fontSize: 11, color: PALETTE.steel, paddingBottom: 8 },

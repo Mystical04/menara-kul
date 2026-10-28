@@ -15,10 +15,6 @@ export const TURNAROUND_SECONDS = balance.turnaroundSeconds;
 export const HOLDING_FUEL_SECONDS = balance.holdingFuelSeconds;
 export const MINIMUM_FUEL_SECONDS = balance.minimumFuelSeconds; // the pilot calls "minimum fuel"
 
-// MVP runway set-up (Phase 4 makes these depend on the active runway)
-export const LANDING_EXIT = 'C7'; // landing aircraft leave 14R here
-export const DEPARTURE_HOLDING_POINT = 'HP_C1'; // departures wait here before lining up
-
 // Conflict rules (task 3.2): see conflicts.ts. JSON has no PI, so the angle is stored in degrees.
 const { giveWayAngleDegrees, ...conflict } = balance.conflict;
 export const CONFLICT = { ...conflict, giveWayAngle: (giveWayAngleDegrees * Math.PI) / 180 };

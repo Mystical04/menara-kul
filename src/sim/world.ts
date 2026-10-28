@@ -13,9 +13,7 @@ import {
   newParked,
 } from './aircraft';
 import {
-  DEPARTURE_HOLDING_POINT,
   HOLDING_FUEL_SECONDS,
-  LANDING_EXIT,
   LIFTOFF_DISTANCE,
   MINIMUM_FUEL_SECONDS,
   SPEED,
@@ -43,6 +41,7 @@ import {
   taxiOutCalls,
 } from './radio';
 import { type Route, findRoute } from './routing';
+import { CALM, type RunwayEnd, type Wind, runwayForWind } from './runways';
 
 /** A point to fly or taxi to. `node` is set when the point is a graph node (ground). */
 export type Waypoint = { x: number; y: number; node?: string };
@@ -85,10 +84,12 @@ export type World = {
   conflicts: Set<string>; // conflicts going on right now (see conflicts.ts)
   collision: Collision | null; // set when two aircraft collide: the world stops
   airport: Airport; // open areas and crew speeds, set by the career's upgrades
+  wind: Wind;
+  runway: RunwayEnd; // the runway end in use: the one with the most headwind
   nextId: number;
 };
 
-export function createWorld(airport: Airport = BASE_AIRPORT): World {
+export function createWorld(airport: Airport = BASE_AIRPORT, wind: Wind = CALM): World {
   return {
     time: 0,
     planes: new Map(),
@@ -97,6 +98,8 @@ export function createWorld(airport: Airport = BASE_AIRPORT): World {
     conflicts: new Set(),
     collision: null,
     airport,
+    wind,
+    runway: runwayForWind(wind, airport),
     nextId: 1,
   };
 }
@@ -216,7 +219,7 @@ export function giveCommand(world: World, planeId: string, command: Command): Wo
   if (!result.ok) return result;
   const before = plane.ac.phase;
   plane.ac = result.aircraft;
-  say(world, ...atcCalls(plane, command, world.time, route));
+  say(world, ...atcCalls(plane, command, world.time, route, world.wind));
   if (command.type === 'goAround')
     world.log.push({ time: world.time, planeId, callsign: plane.ac.callsign, type: 'goAround' });
   if (plane.ac.phase !== before || command.type === 'taxiToGate') enterPhase(world, plane, before);
@@ -269,7 +272,7 @@ function updatePlane(world: World, plane: Plane, dt: number) {
     if (situation) pilotSays(world, plane, situation);
     if (event.type === 'pushbackDone') {
       // ground gives the taxi clearance straight away (taxi-out is automatic in the MVP)
-      say(world, ...taxiOutCalls(plane, taxiOutRoute(world, plane.node!), world.time));
+      say(world, ...taxiOutCalls(plane, taxiOutRoute(world, plane), world.time));
     }
   };
 
@@ -431,7 +434,7 @@ function enterPhase(world: World, plane: Plane, from: Aircraft['phase']) {
       break;
     }
     case 'taxiOut': {
-      const route = taxiOutRoute(world, plane.node!);
+      const route = taxiOutRoute(world, plane);
       setPath(
         plane,
         route!.nodes.map((id) => nodePoint(getNode(id))),
@@ -444,7 +447,7 @@ function enterPhase(world: World, plane: Plane, from: Aircraft['phase']) {
       break;
     case 'linedUp': {
       // roll onto the runway point next to the holding point, then turn to face down the runway
-      const hp = DEPARTURE_HOLDING_POINT;
+      const hp = plane.departure!.holdingPoint;
       const runwayPoint = KLIA.edges
         .filter((e) => e.from === hp || e.to === hp)
         .map((e) => getNode(e.from === hp ? e.to : e.from))
@@ -467,9 +470,10 @@ function enterPhase(world: World, plane: Plane, from: Aircraft['phase']) {
 
 /** Runway nodes from the threshold to the exit, then the first taxiway node off the runway. */
 function landingRoll(plane: Plane): Waypoint[] {
-  const threshold = getNode(plane.arrival!.threshold);
+  const { threshold: thresholdId, exit: exitName } = plane.arrival!;
+  const threshold = getNode(thresholdId);
   const exit = KLIA.nodes.find(
-    (n) => n.runway === threshold.runway && n.kind === 'runway-point' && n.name === LANDING_EXIT,
+    (n) => n.runway === threshold.runway && n.kind === 'runway-point' && n.name === exitName,
   )!;
   const dir = Math.sign(exit.x - threshold.x);
   const onTheWay = KLIA.nodes
@@ -479,8 +483,7 @@ function landingRoll(plane: Plane): Waypoint[] {
     )
     .sort((a, b) => (a.x - b.x) * dir);
   const exitEdge = KLIA.edges.find(
-    (e) =>
-      e.kind === 'taxiway' && e.name === LANDING_EXIT && (e.from === exit.id || e.to === exit.id),
+    (e) => e.kind === 'taxiway' && e.name === exitName && (e.from === exit.id || e.to === exit.id),
   )!;
   const offRunway = getNode(exitEdge.from === exit.id ? exitEdge.to : exitEdge.from);
   return [...onTheWay.map(nodePoint), nodePoint(offRunway)];
@@ -496,9 +499,9 @@ function landingSpeed(plane: Plane, exitSpeed: number): number {
   return SPEED.landingTouchdown + (exitSpeed - SPEED.landingTouchdown) * t;
 }
 
-/** From the taxilane behind a stand to the departure holding point, through open areas only. */
-const taxiOutRoute = (world: World, from: string) =>
-  findRoute(from, DEPARTURE_HOLDING_POINT, { unlocked: world.airport.unlocked });
+/** From the taxilane behind a stand to its runway's holding point, through open areas only. */
+const taxiOutRoute = (world: World, plane: Plane) =>
+  findRoute(plane.node!, plane.departure!.holdingPoint, { unlocked: world.airport.unlocked });
 
 // ---------- movement helpers ----------
 

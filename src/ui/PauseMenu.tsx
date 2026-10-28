@@ -1,6 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { useSettings } from '@/store/settings';
+
 import { MenuButton } from './MenuButton';
 import { PALETTE, UI_FONT } from './theme';
 
@@ -32,12 +34,18 @@ type Props = {
 /** Covers the game while open: nothing moves and the map can't be tapped underneath. */
 export function PauseMenu({ timeLeft, onResume, onRestart }: Props) {
   const router = useRouter();
+  const radioVoice = useSettings((s) => s.radioVoice);
+  const setRadioVoice = useSettings((s) => s.setRadioVoice);
   return (
     <View style={styles.overlay}>
       <Text style={styles.title}>PAUSED</Text>
       <Text style={styles.detail}>SHIFT {timeLeft} LEFT</Text>
       <View style={styles.buttons}>
         <MenuButton label="RESUME" primary onPress={onResume} />
+        <MenuButton
+          label={`RADIO VOICE: ${radioVoice ? 'ON' : 'OFF'}`}
+          onPress={() => setRadioVoice(!radioVoice)}
+        />
         <MenuButton label="RESTART SHIFT" onPress={onRestart} />
         <MenuButton label="QUIT TO TITLE" onPress={() => router.navigate('/')} />
       </View>

@@ -5,9 +5,9 @@
  */
 import type { Command } from './aircraft';
 import { airlineByCode } from './airlines';
-import { DEPARTURE_HOLDING_POINT, LANDING_EXIT } from './constants';
 import { getNode } from './klia';
 import type { Route } from './routing';
+import { CALM, type Wind, spokenWind } from './runways';
 import type { Plane } from './world';
 
 /** How many calls the world keeps (older ones are dropped). */
@@ -21,8 +21,13 @@ export type RadioCall = {
   request: boolean; // true = the pilot is waiting for you to act
 };
 
-/** Real KLIA arrival-fix names, used as names for the game's holding fixes. */
-const FIX_NAME: Record<string, string> = { HOLD_N: 'NIPAR', HOLD_S: 'KIDOT' };
+/** Names for the game's holding fixes: NIPAR and KIDOT are real KLIA arrival fixes. */
+const FIX_NAME: Record<string, string> = {
+  HOLD_N: 'NIPAR',
+  HOLD_S: 'KIDOT',
+  HOLD_NE: 'GUNTA',
+  HOLD_SE: 'DAMAR',
+};
 
 /** 'LKS214' -> 'LANGKASUKA 214' */
 export function spokenCallsign(callsign: string): string {
@@ -48,6 +53,9 @@ export function viaTaxiways(route: Route, skipName?: string): string {
 
 const runwayOf = (plane: Plane) => spokenRunway(plane.arrival?.end ?? plane.departure?.end ?? '');
 const holdName = (plane: Plane) => FIX_NAME[plane.holdAt ?? ''] ?? plane.holdAt ?? 'the fix';
+
+/** The holding point the departure waits at: 'C1' */
+const holdingPointOf = (plane: Plane) => getNode(plane.departure!.holdingPoint).name;
 
 // ---------- pilot calls (they need something) ----------
 
@@ -86,7 +94,7 @@ export function pilotCall(plane: Plane, situation: PilotSituation, time: number)
       return say(`${cs}, unable further holding, diverting to Penang.`, false);
     case 'vacated':
       return say(
-        `Lumpur Ground, ${cs}, runway vacated via ${LANDING_EXIT}, request taxi to stand.`,
+        `Lumpur Ground, ${cs}, runway vacated via ${plane.arrival!.exit}, request taxi to stand.`,
         true,
       );
     case 'readyToPush':
@@ -96,7 +104,7 @@ export function pilotCall(plane: Plane, situation: PilotSituation, time: number)
       );
     case 'readyForDeparture':
       return say(
-        `Lumpur Tower, ${cs}, holding point ${getNode(DEPARTURE_HOLDING_POINT).name}, ready for departure.`,
+        `Lumpur Tower, ${cs}, holding point ${holdingPointOf(plane)}, ready for departure.`,
         true,
       );
     case 'goingAround':
@@ -110,23 +118,25 @@ export function pilotCall(plane: Plane, situation: PilotSituation, time: number)
 
 /**
  * The instruction for a command, and the pilot's read-back.
- * `route` is needed for taxi instructions ("via D, T8").
+ * `route` is needed for taxi instructions ("via D, T8"), `wind` for landing and take-off.
  */
 export function atcCalls(
   plane: Plane,
   command: Command,
   time: number,
   route?: Route | null,
+  wind: Wind = CALM,
 ): RadioCall[] {
   const cs = spokenCallsign(plane.ac.callsign);
   const rwy = runwayOf(plane);
+  const windNow = spokenWind(wind);
   const pair = (instruction: string, readback: string): RadioCall[] => [
     { time, planeId: plane.ac.id, speaker: 'atc', text: `${cs}, ${instruction}`, request: false },
     { time, planeId: plane.ac.id, speaker: 'pilot', text: `${readback}, ${cs}.`, request: false },
   ];
   switch (command.type) {
     case 'land':
-      return pair(`runway ${rwy}, wind calm, cleared to land.`, `Cleared to land runway ${rwy}`);
+      return pair(`runway ${rwy}, ${windNow}, cleared to land.`, `Cleared to land runway ${rwy}`);
     case 'hold':
       return pair(
         `hold at ${holdName(plane)} as published.`,
@@ -150,7 +160,7 @@ export function atcCalls(
       return pair(`runway ${rwy}, line up and wait.`, `Line up and wait runway ${rwy}`);
     case 'clearedForTakeoff':
       return pair(
-        `runway ${rwy}, wind calm, cleared for take-off.`,
+        `runway ${rwy}, ${windNow}, cleared for take-off.`,
         `Cleared for take-off runway ${rwy}`,
       );
   }
@@ -159,7 +169,7 @@ export function atcCalls(
 /** The taxi-out clearance the ground controller gives automatically after push-back. */
 export function taxiOutCalls(plane: Plane, route: Route | null, time: number): RadioCall[] {
   const cs = spokenCallsign(plane.ac.callsign);
-  const hp = getNode(DEPARTURE_HOLDING_POINT).name;
+  const hp = holdingPointOf(plane);
   const via = route ? viaTaxiways(route, hp) : '';
   const clearance = `taxi to holding point ${hp}, runway ${runwayOf(plane)}${via ? `, via ${via}` : ''}`;
   return [

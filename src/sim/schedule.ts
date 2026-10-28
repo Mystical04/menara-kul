@@ -8,13 +8,14 @@ import balance from '../../data/balance.json';
 import { AIRLINES } from './airlines';
 import { KLIA } from './klia';
 import { type Random, createRandom, pick, pickWeighted, randomInt, shuffle } from './random';
+import { type RunwayEnd, type Wind, runwayForWind } from './runways';
 
 /** A flight that appears at the edge of the map at `at` seconds, wanting to land. */
 export type ScheduledArrival = {
   kind: 'arrival';
   callsign: string;
   at: number;
-  arrival: string; // arrival route id, e.g. ARR_14R_W
+  arrival: string; // arrival route id, e.g. ARR_14R_W (always to the runway end in use)
   departure: string; // the route it leaves by after its turnaround
 };
 
@@ -39,18 +40,23 @@ export type ShiftConfig = {
   departures: number; // aircraft parked at the start (each also takes up a stand)
   firstDeparture: number;
   lastDeparture: number;
+  wind: Wind; // sets the runway end in use for the whole shift
 };
 
 /** Phase 3's one shift: 10 minutes on runway 14R (the numbers are in data/balance.json). */
 export const FIRST_SHIFT: ShiftConfig = balance.firstShift;
 
 // only what's open in the MVP
-const ARRIVAL_ROUTES = KLIA.airspace.arrivals.filter((a) => !a.requires).map((a) => a.id);
-const DEPARTURE_ROUTES = KLIA.airspace.departures.filter((d) => !d.requires).map((d) => d.id);
 const CONTACT_STANDS = KLIA.nodes.filter((n) => n.kind === 'stand' && !n.requires).map((n) => n.id);
 
-/** Every flight of the shift, sorted by time. */
-export function makeSchedule(config: ShiftConfig): ScheduledFlight[] {
+/** Every flight of the shift, sorted by time. Routes are the ones for `runway`. */
+export function makeSchedule(
+  config: ShiftConfig,
+  runway: RunwayEnd = runwayForWind(config.wind),
+): ScheduledFlight[] {
+  // the routes of the runway end in use (only what's open in the MVP)
+  const arrivalRoutes = runway.arrivals.filter((a) => !a.requires).map((a) => a.id);
+  const departureRoutes = runway.departures.filter((d) => !d.requires).map((d) => d.id);
   if (config.departures > CONTACT_STANDS.length)
     throw new Error(`Only ${CONTACT_STANDS.length} stands for ${config.departures} departures`);
 
@@ -77,8 +83,8 @@ export function makeSchedule(config: ShiftConfig): ScheduledFlight[] {
       kind: 'arrival',
       callsign: newCallsign(),
       at,
-      arrival: pick(rng, ARRIVAL_ROUTES),
-      departure: pick(rng, DEPARTURE_ROUTES),
+      arrival: pick(rng, arrivalRoutes),
+      departure: pick(rng, departureRoutes),
     });
 
   const gates = shuffle(rng, CONTACT_STANDS);
@@ -95,7 +101,7 @@ export function makeSchedule(config: ShiftConfig): ScheduledFlight[] {
       callsign: newCallsign(),
       at,
       gate: gates[i],
-      departure: pick(rng, DEPARTURE_ROUTES),
+      departure: pick(rng, departureRoutes),
     }),
   );
 

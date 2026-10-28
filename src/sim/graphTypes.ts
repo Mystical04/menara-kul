@@ -27,11 +27,19 @@ export type GraphEdge = {
   requires: string | null;
 };
 
+export type RunwayEndInfo = {
+  name: string; // '14R'
+  node: string; // the runway node at this end
+  heading: 'east' | 'west'; // which way aircraft land and take off from this end
+  holdingPoint?: string; // departures wait here (only on ends that can be used)
+  exit?: string; // landing aircraft leave the runway by this taxiway
+};
+
 export type RunwayInfo = {
   id: string;
   name: string;
   requires: string | null;
-  ends: { name: string; node: string; heading: 'east' | 'west' }[];
+  ends: RunwayEndInfo[];
 };
 
 export type Fix = {
@@ -50,6 +58,7 @@ export type ArrivalRoute = {
   hold: string; // holding fix id
   missedApproach: string[]; // fix ids flown after a go-around
   threshold: string; // runway node id where the aircraft touches down
+  exit: string; // taxiway the aircraft leaves the runway by after landing
   requires: string | null;
 };
 
@@ -60,6 +69,7 @@ export type DepartureRoute = {
   route: string[]; // fix ids, ending at an exit
   lineUp: string; // runway node id where take-off starts
   rollTowards: string; // runway node id at the far end
+  holdingPoint: string; // graph node id where it waits before lining up
   requires: string | null;
 };
 

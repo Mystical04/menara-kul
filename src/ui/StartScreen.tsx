@@ -34,6 +34,7 @@ export function StartScreen() {
         <View style={styles.buttons}>
           <MenuButton label="PLAY" primary onPress={() => router.navigate('/career')} />
           <MenuButton label="HOW TO PLAY" onPress={() => router.navigate('/how-to-play')} />
+          <MenuButton label="SETTINGS" compact onPress={() => router.navigate('/settings')} />
         </View>
       </SafeAreaView>
     </View>

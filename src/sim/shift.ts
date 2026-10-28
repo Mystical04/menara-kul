@@ -24,8 +24,8 @@ export type Shift = {
 export function createShift(base: ShiftConfig = FIRST_SHIFT, airport = BASE_AIRPORT): Shift {
   // a bigger airport gets more traffic (the golden rule: every unlock adds challenge too)
   const config = { ...base, arrivals: base.arrivals + airport.extraArrivals };
-  const world = createWorld(airport);
-  const schedule = makeSchedule(config);
+  const world = createWorld(airport, config.wind);
+  const schedule = makeSchedule(config, world.runway); // routes for the runway the wind picked
 
   // departures: already parked, boarding; `at` is when their turnaround ends
   for (const f of schedule)

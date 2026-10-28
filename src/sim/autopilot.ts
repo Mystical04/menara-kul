@@ -6,7 +6,6 @@
  * Pure simulation code.
  */
 import type { Command } from './aircraft';
-import { DEPARTURE_HOLDING_POINT } from './constants';
 import { getFix } from './klia';
 import { isWaitingForYou } from './radio';
 import { freeGates } from './select';
@@ -76,7 +75,7 @@ function decide(world: World, give: Give) {
         if (p.ac.turnaroundLeft === 0) give(id, { type: 'pushBack' });
         break;
       case 'holdingShort':
-        if (!runwayBusy && !anyOnFinal && p.node === DEPARTURE_HOLDING_POINT)
+        if (!runwayBusy && !anyOnFinal && p.node === p.departure?.holdingPoint)
           runwayBusy = give(id, { type: 'lineUp' });
         break;
       case 'linedUp':

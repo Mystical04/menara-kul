@@ -1,5 +1,5 @@
 {
-  "_about": "The career: shifts in the order they open. `traffic` changes the first shift's numbers (balance.json firstShift); anything not listed stays the same. Each shift keeps its seed, so TRY AGAIN gives the same timetable.",
+  "_about": "The career: shifts in the order they open. `traffic` changes the first shift's numbers (balance.json firstShift); anything not listed stays the same. Each shift keeps its seed, so TRY AGAIN gives the same timetable. wind (from: degrees, knots) picks the runway: aircraft land into the wind, so a wind from anywhere between 230 and 050 degrees puts 32L in use.",
   "reputation": { "pointsPerRP": 10, "perStar": 50 },
   "shifts": [
     {
@@ -7,6 +7,7 @@
       "name": "QUIET MORNING",
       "clock": "07:00",
       "about": "A gentle start. Learn the flow.",
+      "wind": { "from": 130, "knots": 6 },
       "traffic": {}
     },
     {
@@ -14,6 +15,7 @@
       "name": "MORNING WAVE",
       "clock": "08:30",
       "about": "The first bank of arrivals lands together.",
+      "wind": { "from": 150, "knots": 8 },
       "traffic": { "seed": 2, "arrivals": 10, "minArrivalGap": 35, "departures": 4 }
     },
     {
@@ -21,6 +23,7 @@
       "name": "NIGHT OPS",
       "clock": "23:30",
       "about": "Fewer arrivals, but the stands are full of night departures.",
+      "wind": { "from": 330, "knots": 6 },
       "traffic": {
         "seed": 5,
         "arrivals": 10,
@@ -34,6 +37,7 @@
       "name": "MIDDAY RUSH",
       "clock": "12:00",
       "about": "Steady traffic all shift. Keep the stands turning.",
+      "wind": { "from": 110, "knots": 10 },
       "traffic": { "seed": 3, "arrivals": 11, "minArrivalGap": 32, "departures": 5 }
     },
     {
@@ -41,6 +45,7 @@
       "name": "EVENING PEAK",
       "clock": "18:00",
       "about": "The busiest hour of the day. Every second counts.",
+      "wind": { "from": 300, "knots": 14 },
       "traffic": {
         "seed": 4,
         "arrivals": 13,

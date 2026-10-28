@@ -27,7 +27,7 @@ export const CAREER: CareerShift[] = data.shifts.map((s) => ({
   name: s.name,
   clock: s.clock,
   about: s.about,
-  config: { ...FIRST_SHIFT, ...s.traffic },
+  config: { ...FIRST_SHIFT, ...s.traffic, wind: s.wind },
 }));
 
 export const careerShift = (id: string | undefined): CareerShift =>

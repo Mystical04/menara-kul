@@ -4,6 +4,7 @@
  * it affected. Real playtests decide the numbers; this keeps them from drifting by accident.
  */
 import { type PlayerModel, createSimulatedPlayer } from '../src/sim/autopilot';
+import type { Wind } from '../src/sim/runways';
 import { FIRST_SHIFT } from '../src/sim/schedule';
 import { type ShiftScore, scoreShift } from '../src/sim/score';
 import { createShift } from '../src/sim/shift';
@@ -11,9 +12,9 @@ import { tick } from '../src/sim/world';
 
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
-function playShifts(model: PlayerModel): ShiftScore[] {
+function playShifts(model: PlayerModel, wind: Wind = FIRST_SHIFT.wind): ShiftScore[] {
   return SEEDS.map((seed) => {
-    const shift = createShift({ ...FIRST_SHIFT, seed });
+    const shift = createShift({ ...FIRST_SHIFT, seed, wind });
     const play = createSimulatedPlayer(model);
     while (!shift.isOver()) {
       tick(shift.world);
@@ -50,5 +51,18 @@ describe('balance of the first shift', () => {
     const share = (scores: ShiftScore[]) => average(scores, (s) => s.points / s.best);
     expect(share(QUICK)).toBeGreaterThanOrEqual(share(AVERAGE));
     expect(share(AVERAGE)).toBeGreaterThan(share(BEGINNER));
+  });
+});
+
+describe('balance on runway 32L (wind from the north-west)', () => {
+  const wind = { from: 320, knots: 10 };
+  const quick = playShifts({ reaction: 3, busy: 1.5 }, wind);
+  const beginner = playShifts({ reaction: 10, busy: 5 }, wind);
+
+  it('plays like 14R: three stars for a quick player, stars and no accidents for a beginner', () => {
+    expect(quick.map((s) => s.stars)).toEqual(SEEDS.map(() => 3));
+    expect(average(beginner, (s) => s.stars)).toBeGreaterThanOrEqual(1.5);
+    expect(beginner.filter((s) => s.collision)).toEqual([]);
+    expect(beginner.map((s) => count(s, 'Diversions'))).toEqual(SEEDS.map(() => 0));
   });
 });

@@ -15,6 +15,10 @@
       "h": 2,
       "leftEnd": "14R",
       "rightEnd": "32L",
+      "ends": {
+        "14R": { "holdingPoint": "HP_C1", "exit": "C7" },
+        "32L": { "holdingPoint": "HP_C11", "exit": "C7" }
+      },
       "requires": null
     },
     {
@@ -998,7 +1002,20 @@
       { "id": "DEP_14R", "kind": "waypoint", "x": 1000, "y": 320 },
       { "id": "EXIT_NE", "kind": "exit", "x": 1120, "y": 96 },
       { "id": "EXIT_E", "kind": "exit", "x": 1120, "y": 320 },
-      { "id": "EXIT_SE", "kind": "exit", "x": 1120, "y": 544 }
+      { "id": "EXIT_SE", "kind": "exit", "x": 1120, "y": 544 },
+      { "id": "ENTRY_NE", "kind": "entry", "x": 928, "y": 0 },
+      { "id": "ENTRY_E", "kind": "entry", "x": 1120, "y": 96 },
+      { "id": "ENTRY_SE", "kind": "entry", "x": 928, "y": 640 },
+      { "id": "BASE_NE", "kind": "waypoint", "x": 1072, "y": 200 },
+      { "id": "BASE_SE", "kind": "waypoint", "x": 1072, "y": 440 },
+      { "id": "FAF_32L", "kind": "final-fix", "x": 1040, "y": 320 },
+      { "id": "HOLD_NE", "kind": "holding", "x": 1016, "y": 112, "radius": 24 },
+      { "id": "HOLD_SE", "kind": "holding", "x": 1016, "y": 528, "radius": 24 },
+      { "id": "GA_32L", "kind": "waypoint", "x": 80, "y": 64 },
+      { "id": "DEP_32L", "kind": "waypoint", "x": 400, "y": 320 },
+      { "id": "EXIT_NW", "kind": "exit", "x": 0, "y": 96 },
+      { "id": "EXIT_W", "kind": "exit", "x": 0, "y": 320 },
+      { "id": "EXIT_SW", "kind": "exit", "x": 0, "y": 544 }
     ],
     "arrivals": [
       {
@@ -1027,6 +1044,33 @@
         "hold": "HOLD_S",
         "missedApproach": ["DEP_14R", "GA_14R", "HOLD_N"],
         "requires": null
+      },
+      {
+        "id": "ARR_32L_NE",
+        "runway": "RWY_14R_32L",
+        "end": "32L",
+        "route": ["ENTRY_NE", "BASE_NE", "FAF_32L"],
+        "hold": "HOLD_NE",
+        "missedApproach": ["DEP_32L", "GA_32L", "HOLD_NE"],
+        "requires": null
+      },
+      {
+        "id": "ARR_32L_E",
+        "runway": "RWY_14R_32L",
+        "end": "32L",
+        "route": ["ENTRY_E", "BASE_NE", "FAF_32L"],
+        "hold": "HOLD_NE",
+        "missedApproach": ["DEP_32L", "GA_32L", "HOLD_NE"],
+        "requires": null
+      },
+      {
+        "id": "ARR_32L_SE",
+        "runway": "RWY_14R_32L",
+        "end": "32L",
+        "route": ["ENTRY_SE", "BASE_SE", "FAF_32L"],
+        "hold": "HOLD_SE",
+        "missedApproach": ["DEP_32L", "GA_32L", "HOLD_NE"],
+        "requires": null
       }
     ],
     "departures": [
@@ -1049,6 +1093,27 @@
         "runway": "RWY_14R_32L",
         "end": "14R",
         "route": ["DEP_14R", "EXIT_SE"],
+        "requires": null
+      },
+      {
+        "id": "DEP_32L_NW",
+        "runway": "RWY_14R_32L",
+        "end": "32L",
+        "route": ["DEP_32L", "EXIT_NW"],
+        "requires": null
+      },
+      {
+        "id": "DEP_32L_W",
+        "runway": "RWY_14R_32L",
+        "end": "32L",
+        "route": ["DEP_32L", "EXIT_W"],
+        "requires": null
+      },
+      {
+        "id": "DEP_32L_SW",
+        "runway": "RWY_14R_32L",
+        "end": "32L",
+        "route": ["DEP_32L", "EXIT_SW"],
         "requires": null
       }
     ]

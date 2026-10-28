@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { windText } from '@/sim/runways';
 import { scoreShift } from '@/sim/score';
 import type { Shift } from '@/sim/shift';
 
@@ -17,34 +18,40 @@ export function Hud({ shift }: { shift: Shift }) {
 
   const left = shift.config.length - shift.world.time;
   const { points } = scoreShift(shift.world, shift.schedule);
+  const { runway, wind } = shift.world;
 
   return (
     <View style={styles.hud}>
-      <View>
-        <Text style={styles.caption}>SHIFT</Text>
-        <Text style={[styles.clock, left <= LAST_MINUTE && styles.clockLate]}>
-          {formatClock(left)}
-        </Text>
+      <View style={styles.row}>
+        <View>
+          <Text style={styles.caption}>SHIFT</Text>
+          <Text style={[styles.clock, left <= LAST_MINUTE && styles.clockLate]}>
+            {formatClock(left)}
+          </Text>
+        </View>
+        <View style={styles.right}>
+          <Text style={styles.caption}>SCORE</Text>
+          <Text style={[styles.score, points < 0 && styles.negative]}>{points}</Text>
+        </View>
       </View>
-      <View style={styles.right}>
-        <Text style={styles.caption}>SCORE</Text>
-        <Text style={[styles.score, points < 0 && styles.negative]}>{points}</Text>
-      </View>
+      <Text style={styles.runway}>
+        RWY {runway.name} · WIND {windText(wind)}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   hud: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     backgroundColor: PALETTE.ink,
     borderColor: PALETTE.slate,
     borderWidth: 2,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
+  row: { flexDirection: 'row', justifyContent: 'space-between' },
   right: { alignItems: 'flex-end' },
+  runway: { fontFamily: UI_FONT, fontSize: 10, color: PALETTE.cyan, marginTop: 2 },
   caption: { fontFamily: UI_FONT, fontSize: 10, color: PALETTE.steel },
   clock: { fontFamily: UI_FONT, fontSize: 20, fontWeight: 'bold', color: PALETTE.white },
   clockLate: { color: PALETTE.amber },

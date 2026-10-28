@@ -9,11 +9,12 @@
  *                sets off TCAS, which makes the pilots climb or descend apart: a near-miss,
  *                never a mid-air collision.
  *   Ground       taxiing aircraft stop behind traffic ahead; push-back crews wait for traffic in
- *                the taxilane; arrivals wait before a junction a departure still has to pass.
+ *                the taxilane; arrivals wait before a junction a departure still has to pass;
+ *                departures wait before a runway exit a landing aircraft is about to turn off at.
  *   Collision    two aircraft on the ground closer than groundCollision: the shift is over.
  */
 import type { Phase } from './aircraft';
-import { CONFLICT, DEPARTURE_HOLDING_POINT } from './constants';
+import { CONFLICT } from './constants';
 import { getNode } from './klia';
 import { findRoute } from './routing';
 import type { Plane, World } from './world';
@@ -68,6 +69,7 @@ export function whoBlocks(world: World, plane: Plane): Plane | null {
     case 'taxiIn':
       return junctionBlocker(world, plane) ?? trafficAhead(world, plane);
     case 'taxiOut':
+      return exitBlocker(world, plane) ?? trafficAhead(world, plane);
     case 'landing':
       return trafficAhead(world, plane);
     default:
@@ -107,11 +109,29 @@ function pushbackBlocker(world: World, plane: Plane): Plane | null {
 
 /** An arrival waits before the next junction while a departure still has to pass through it. */
 function junctionBlocker(world: World, plane: Plane): Plane | null {
-  const next = plane.path[plane.next]?.node;
+  const target = plane.path[plane.next];
+  const next = target?.node;
   if (!next || next.startsWith('STAND_')) return null;
+  // already standing on the junction (e.g. it vacated the runway onto taxiway C):
+  // waiting there would block the departure, so get off it instead
+  if (target.x === plane.x && target.y === plane.y) return null;
   for (const other of world.planes.values())
     if (other !== plane && isMovingOut(other) && nodesAhead(world, other).includes(next))
       return other;
+  return null;
+}
+
+/**
+ * A departure waits before the next junction if a landing aircraft is about to turn off the
+ * runway onto it (on 32L, departures taxi past the exits). Close to the junction it keeps going:
+ * stopping right in it would be worse, and the landing aircraft stops behind it instead.
+ */
+function exitBlocker(world: World, plane: Plane): Plane | null {
+  const target = plane.path[plane.next];
+  if (!target?.node) return null;
+  if (Math.hypot(target.x - plane.x, target.y - plane.y) <= CONFLICT.followDistance) return null;
+  for (const other of world.planes.values())
+    if (other.ac.phase === 'landing' && other.path.at(-1)?.node === target.node) return other;
   return null;
 }
 
@@ -127,17 +147,19 @@ const isMovingOut = (p: Plane) =>
 /** Graph nodes the aircraft still has to pass, including the taxi-out after a push-back. */
 function nodesAhead(world: World, plane: Plane): string[] {
   const ahead = plane.path.slice(plane.next).flatMap((w) => (w.node ? [w.node] : []));
-  if (plane.ac.phase === 'pushback' && ahead.length > 0)
-    return [...ahead, ...taxiOutRoute(ahead[ahead.length - 1], world.airport.unlocked)];
+  if (plane.ac.phase === 'pushback' && ahead.length > 0) {
+    const from = ahead[ahead.length - 1];
+    return [...ahead, ...taxiOutRoute(from, plane.departure!.holdingPoint, world.airport.unlocked)];
+  }
   return ahead;
 }
 
-// taxilane node + open areas -> route to the holding point (the same question comes up every tick)
+// taxilane node + holding point + open areas -> the route (the same question comes up every tick)
 const taxiOutRoutes = new Map<string, string[]>();
-function taxiOutRoute(from: string, unlocked: ReadonlySet<string>): string[] {
-  const key = `${from}|${[...unlocked].sort().join(',')}`;
+function taxiOutRoute(from: string, to: string, unlocked: ReadonlySet<string>): string[] {
+  const key = `${from}|${to}|${[...unlocked].sort().join(',')}`;
   if (!taxiOutRoutes.has(key))
-    taxiOutRoutes.set(key, findRoute(from, DEPARTURE_HOLDING_POINT, { unlocked })?.nodes ?? []);
+    taxiOutRoutes.set(key, findRoute(from, to, { unlocked })?.nodes ?? []);
   return taxiOutRoutes.get(key)!;
 }
 

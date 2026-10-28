@@ -177,9 +177,10 @@ for (const r of layout.runways) {
     id: r.id,
     name: r.name,
     requires: r.requires,
+    // each end that can be used also says where departures wait and where landings leave the runway
     ends: [
-      { name: r.leftEnd, node: leftEnd, heading: 'east' }, // land/depart left-to-right
-      { name: r.rightEnd, node: rightEnd, heading: 'west' }, // land/depart right-to-left
+      { name: r.leftEnd, node: leftEnd, heading: 'east', ...r.ends?.[r.leftEnd] }, // land/depart left-to-right
+      { name: r.rightEnd, node: rightEnd, heading: 'west', ...r.ends?.[r.rightEnd] }, // land/depart right-to-left
     ],
   });
 }
@@ -255,24 +256,30 @@ groups.slice(1).forEach((g) => {
   problems.push(`Not connected to the main network: ${names.join(', ') || [...g].join(', ')}`);
 });
 
-// (b) MVP routes: runway exits -> every MVP stand, and every MVP stand -> holding point C1
+// (b) MVP routes, for every runway end in use: its landing exit -> every MVP stand,
+//     and every MVP stand -> the holding point its departures wait at
 const mvpStands = layout.stands.filter((s) => !s.requires).map((s) => `STAND_${s.id}`);
-const exitNodes = [...nodes.values()]
-  .filter(
-    (n) => n.kind === 'runway-point' && n.runway === 'RWY_14R_32L' && ['C7', 'C8'].includes(n.name),
-  )
-  .map((n) => n.id);
 const report = [];
-for (const ex of exitNodes) {
-  const r = reachable(ex, { mvpOnly: true, directed: true });
-  for (const s of mvpStands)
-    report.push([`${nodes.get(ex).name} exit -> ${s.replace('STAND_', '')}`, r.has(s)]);
-}
-for (const s of mvpStands)
-  report.push([
-    `${s.replace('STAND_', '')} -> holding point C1`,
-    reachable(s, { mvpOnly: true, directed: true }).has('HP_C1'),
-  ]);
+for (const rw of runwayMeta.filter((r) => !r.requires))
+  for (const end of rw.ends.filter((e) => e.holdingPoint)) {
+    const exit = [...nodes.values()].find(
+      (n) => n.runway === rw.id && n.kind === 'runway-point' && n.name === end.exit,
+    );
+    if (!exit) {
+      report.push([`${end.name}: exit ${end.exit} is not on runway ${rw.name}`, false]);
+      continue;
+    }
+    const fromExit = reachable(exit.id, { mvpOnly: true, directed: true });
+    const hpName = nodes.get(end.holdingPoint)?.name ?? end.holdingPoint;
+    for (const s of mvpStands) {
+      const stand = s.replace('STAND_', '');
+      report.push([`${end.name}: ${end.exit} exit -> ${stand}`, fromExit.has(s)]);
+      report.push([
+        `${end.name}: ${stand} -> holding point ${hpName}`,
+        reachable(s, { mvpOnly: true, directed: true }).has(end.holdingPoint),
+      ]);
+    }
+  }
 
 // ---------- 7c. airspace: arrivals, holds, missed approaches, departures ----------
 const air = layout.airspace;
@@ -316,6 +323,9 @@ for (const a of air.arrivals) {
     continue;
   }
   a.threshold = re.end.node; // where the aircraft touches down
+  a.exit = re.end.exit; // the taxiway it leaves the runway by
+  if (!a.exit)
+    airProblems.push(`${a.id}: runway end ${a.end} has no "exit" in its runway's "ends"`);
   const faf = fixes.get(a.route.at(-1));
   if (faf?.kind !== 'final-fix') {
     airProblems.push(`${a.id}: route must end at a final-fix`);
@@ -340,6 +350,9 @@ for (const d of air.departures) {
   }
   d.lineUp = re.end.node; // take-off starts here...
   d.rollTowards = re.otherNode.id; // ...and the roll heads towards the other end
+  d.holdingPoint = re.end.holdingPoint; // where it waits before lining up
+  if (nodes.get(d.holdingPoint)?.kind !== 'holding')
+    airProblems.push(`${d.id}: runway end ${d.end} needs a "holdingPoint" in its runway's "ends"`);
   const first = fixes.get(d.route[0]);
   if (first && (first.x - re.otherNode.x) * re.dir <= 0)
     airProblems.push(`${d.id}: first fix ${first.id} must be past the end of the runway`);

@@ -48,6 +48,7 @@
     "minArrivalGap": 40,
     "departures": 3,
     "firstDeparture": 20,
-    "lastDeparture": 240
+    "lastDeparture": 240,
+    "wind": { "from": 130, "knots": 6 }
   }
 }

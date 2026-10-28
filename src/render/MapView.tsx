@@ -23,6 +23,7 @@ import { freeGates, planeAt, standAt } from '@/sim/select';
 import { type Shift, createShift } from '@/sim/shift';
 import { clockText } from '@/sim/upcoming';
 import { giveCommand, tick } from '@/sim/world';
+import { useSettings } from '@/store/settings';
 import { Briefing } from '@/ui/Briefing';
 import { ControlPanel } from '@/ui/ControlPanel';
 import { DevToolbar } from '@/ui/DevToolbar';
@@ -51,8 +52,12 @@ const TOUCH_RADIUS = 16; // virtual px at Normal zoom = a 32 x 32 touch target (
 const MESSAGE_SECONDS = 3;
 const SIDE_WIDTH = 168; // the right-hand column: HUD, schedule, strip board
 
-// Where the camera starts: final approach fix, gates A3–A13 and runway exits C7/C8 all in view
-const START_FOCUS = { x: 520, y: 240 };
+// Where the camera starts, for each runway end in use: its final approach fix and exit in view
+// (on 14R the gates A3–A13 too; on 32L they are a short pan to the left)
+const START_FOCUS: Record<string, { x: number; y: number }> = {
+  '14R': { x: 520, y: 240 },
+  '32L': { x: 860, y: 250 },
+};
 
 type Props = {
   config: ShiftConfig; // which shift to play
@@ -67,7 +72,13 @@ const CRASH_PAUSE_MS = 2000; // after a collision, let the player see it before 
 
 export function MapView({ config, airport, title, onFinished, onRetry, onNext }: Props) {
   const { width, height } = useWindowDimensions();
-  const { camera, mapTransform, gesture: cameraGesture } = useCamera(width, height, START_FOCUS);
+  // the shift: created once (lazy initial state), lives as long as this screen
+  const [shift] = useState(() => createShift(config, airport));
+  // the camera only uses the part of the screen left of the column, so the east end of the map
+  // (where 32L arrivals come in) can be scrolled out from under it
+  const mapWidth = width - SIDE_WIDTH - 16;
+  const focus = START_FOCUS[shift.world.runway.name] ?? START_FOCUS['14R'];
+  const { camera, mapTransform, gesture: cameraGesture } = useCamera(mapWidth, height, focus);
 
   const [showDebug, setShowDebug] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false); // Resume / Restart / Quit: freezes the game
@@ -75,8 +86,6 @@ export function MapView({ config, airport, title, onFinished, onRetry, onNext }:
   const [picking, setPicking] = useState(false); // waiting for the player to tap a gate
   const [message, setMessage] = useState<string | null>(null);
 
-  // the shift: created once (lazy initial state), lives as long as this screen
-  const [shift] = useState(() => createShift(config, airport));
   const [over, setOver] = useState(false); // time is up, or a collision
   const [showReport, setShowReport] = useState(false);
   const [outcome, setOutcome] = useState<ShiftOutcome | null>(null); // RP earned, new best...
@@ -84,7 +93,8 @@ export function MapView({ config, airport, title, onFinished, onRetry, onNext }:
   const [started, setStarted] = useState(false); // the briefing is read and START pressed
   const [speed, setSpeed] = useState<Speed>(0); // 0 = paused: the clock waits for START
   // read radio calls out loud (quiet while paused, in the menu, and once the shift is over)
-  useRadioVoice(shift.world, !over && speed > 0 && !menuOpen);
+  const radioVoice = useSettings((s) => s.radioVoice); // the player can turn it off in Settings
+  useRadioVoice(shift.world, radioVoice && !over && speed > 0 && !menuOpen);
   // the planes as one picture; updated every frame WITHOUT re-rendering React
   const planes = useSharedValue(EMPTY_PICTURE);
   const map = useImage(require('../../assets/map/klia-map.png')); // the whole airport; LockedAreas dims what's shut
@@ -271,6 +281,7 @@ export function MapView({ config, airport, title, onFinished, onRetry, onNext }:
         <Briefing
           title={title}
           config={shift.config}
+          runway={shift.world.runway}
           onStart={() => {
             setStarted(true);
             setSpeed(1);
