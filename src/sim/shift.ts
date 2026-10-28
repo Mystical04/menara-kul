@@ -3,6 +3,7 @@
  * arrivals appear at the edge of the map at their scheduled time.
  * Call `step()` once per tick, after `tick(world)`. Pure simulation code: no React.
  */
+import { BASE_AIRPORT } from './airport';
 import {
   FIRST_SHIFT,
   type ScheduledArrival,
@@ -20,8 +21,10 @@ export type Shift = {
   isOver: () => boolean; // time is up, or there was a collision
 };
 
-export function createShift(config: ShiftConfig = FIRST_SHIFT): Shift {
-  const world = createWorld();
+export function createShift(base: ShiftConfig = FIRST_SHIFT, airport = BASE_AIRPORT): Shift {
+  // a bigger airport gets more traffic (the golden rule: every unlock adds challenge too)
+  const config = { ...base, arrivals: base.arrivals + airport.extraArrivals };
+  const world = createWorld(airport);
   const schedule = makeSchedule(config);
 
   // departures: already parked, boarding; `at` is when their turnaround ends

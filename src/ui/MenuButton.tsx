@@ -6,16 +6,18 @@ type Props = {
   label: string;
   onPress: () => void;
   primary?: boolean; // the main action on a screen: filled cyan
+  compact?: boolean; // narrower, for a header with more than one button
 };
 
 /** A big menu button in the same blocky style as the in-game command buttons. */
-export function MenuButton({ label, onPress, primary }: Props) {
+export function MenuButton({ label, onPress, primary, compact }: Props) {
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         primary && styles.primary,
+        compact && styles.compact,
         pressed && (primary ? styles.primaryPressed : styles.pressed),
       ]}
     >
@@ -35,6 +37,7 @@ const styles = StyleSheet.create({
     borderColor: PALETTE.steel,
     borderWidth: 2,
   },
+  compact: { minWidth: 120 },
   pressed: { backgroundColor: PALETTE.steel },
   primary: { backgroundColor: PALETTE.cyan, borderColor: PALETTE.white },
   primaryPressed: { backgroundColor: PALETTE.mist },

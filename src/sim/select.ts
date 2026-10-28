@@ -2,6 +2,7 @@
  * "What did the player tap?" Pure functions on the world, no React.
  * Coordinates are map virtual px; `radius` is how close a tap must be.
  */
+import { isOpenArea } from './airport';
 import type { GraphNode } from './graphTypes';
 import { KLIA } from './klia';
 import type { Plane, World } from './world';
@@ -20,11 +21,14 @@ export function planeAt(world: World, x: number, y: number, radius: number): Pla
   return best;
 }
 
-/** Stands an arrival could be sent to right now: available in the MVP and nobody assigned to them. */
+/** Stands an arrival could be sent to right now: in an open area and nobody assigned to them. */
 export function freeGates(world: World): GraphNode[] {
   const taken = new Set([...world.planes.values()].map((p) => p.ac.gate));
   return KLIA.nodes.filter(
-    (n) => (n.kind === 'stand' || n.kind === 'holding-spot') && !n.requires && !taken.has(n.id),
+    (n) =>
+      (n.kind === 'stand' || n.kind === 'holding-spot') &&
+      isOpenArea(world.airport, n.requires) &&
+      !taken.has(n.id),
   );
 }
 

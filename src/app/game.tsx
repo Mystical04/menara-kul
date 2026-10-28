@@ -1,20 +1,31 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { MapView } from '@/render/MapView';
-import { FIRST_SHIFT } from '@/sim/schedule';
+import { careerShift } from '@/sim/career';
+import { airportWith } from '@/sim/upgrades';
+import { useCareer } from '@/store/career';
 
 export default function Game() {
-  // a new `key` makes React throw the old MapView away and build a fresh one: a new shift
-  const [run, setRun] = useState({ seed: FIRST_SHIFT.seed, attempt: 0 });
+  const router = useRouter();
+  const { shift: shiftId } = useLocalSearchParams<{ shift?: string }>(); // from the career screen
+  const entry = careerShift(shiftId);
+  const finishShift = useCareer((s) => s.finishShift);
+  const owned = useCareer((s) => s.owned);
+  // a new `key` makes React throw the old MapView away and build a fresh one: the shift again
+  const [attempt, setAttempt] = useState(0);
 
   return (
     <View style={styles.container}>
       <MapView
-        key={`${run.seed}-${run.attempt}`}
-        config={{ ...FIRST_SHIFT, seed: run.seed }}
-        onRetry={() => setRun((r) => ({ ...r, attempt: r.attempt + 1 }))}
-        onNext={() => setRun((r) => ({ seed: r.seed + 1, attempt: 0 }))}
+        key={`${entry.id}-${attempt}`}
+        config={entry.config}
+        airport={airportWith(owned)} // the upgrades bought so far
+        title={`${entry.name} · ${entry.clock}`}
+        onFinished={(score) => finishShift(entry.id, score)}
+        onRetry={() => setAttempt((a) => a + 1)}
+        onNext={() => router.back()} // back to the career screen
       />
     </View>
   );

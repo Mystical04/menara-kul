@@ -1,7 +1,8 @@
 // Menara KUL — placeholder map generator.
 // Reads tools/map/klia-layout.json and writes:
 //   assets/map/klia-map.png      every area drawn as available (used once unlocks exist)
-//   assets/map/klia-map-mvp.png  locked areas dimmed with a dither (what the MVP shows)
+//   assets/map/klia-map-mvp.png  locked areas dimmed with a dither (menu backdrop)
+//   assets/map/locks/<id>.png    one see-through dither per unlock, drawn over klia-map.png in game
 // Run from the project root:  node tools/map/generate-map.mjs
 // No npm packages needed: PNG encoding uses Node's built-in zlib.
 
@@ -168,23 +169,40 @@ function drawWorld(cv) {
   }
 }
 
-// dim locked areas with a navy checkerboard dither (stays inside the palette)
-function dimLocked(cv) {
-  const lockedTiles = new Set();
-  const addRect = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) lockedTiles.add(`${i},${j}`); };
-  for (const r of layout.runways) if (r.requires) addRect(r.x, r.y, r.w, r.h);
-  for (const a of layout.aprons) if (a.requires) addRect(a.x, a.y, a.w, a.h);
-  for (const s of layout.stands) if (s.requires) addRect(s.x, s.y, s.w, s.h);
-  for (const b of layout.buildings) if (b.requires) addRect(b.x, b.y, b.w + 1, b.h + 1);
-  for (const t of layout.taxiways) if (t.requires) for (const [x, y] of taxiTiles(t)) lockedTiles.add(`${x},${y}`);
-  for (const hp of layout.holdingPoints) if (hp.requires) lockedTiles.add(`${hp.x},${hp.y}`);
-  // keep tiles that belong to an unlocked taxiway or runway bright
-  for (const t of layout.taxiways) if (!t.requires) for (const [x, y] of taxiTiles(t)) lockedTiles.delete(`${x},${y}`);
-  for (const r of layout.runways) if (!r.requires) for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) lockedTiles.delete(`${i},${j}`);
-  for (const key of lockedTiles) {
+// The tiles a lock covers. id = one unlock ("gates_ets"); null = every unlock at once (the MVP image).
+function lockedTiles(id) {
+  const locks = (f) => (id ? f.requires === id : !!f.requires);
+  const tiles = new Set();
+  const addRect = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) tiles.add(`${i},${j}`); };
+  for (const r of layout.runways) if (locks(r)) addRect(r.x, r.y, r.w, r.h);
+  for (const a of layout.aprons) if (locks(a)) addRect(a.x, a.y, a.w, a.h);
+  for (const s of layout.stands) if (locks(s)) addRect(s.x, s.y, s.w, s.h);
+  for (const b of layout.buildings) if (locks(b)) addRect(b.x, b.y, b.w + 1, b.h + 1);
+  for (const t of layout.taxiways) if (locks(t)) for (const [x, y] of taxiTiles(t)) tiles.add(`${x},${y}`);
+  for (const hp of layout.holdingPoints) if (locks(hp)) tiles.add(`${hp.x},${hp.y}`);
+  // keep tiles that belong to an always-open taxiway or runway bright
+  for (const t of layout.taxiways) if (!t.requires) for (const [x, y] of taxiTiles(t)) tiles.delete(`${x},${y}`);
+  for (const r of layout.runways) if (!r.requires) for (let j = r.y; j < r.y + r.h; j++) for (let i = r.x; i < r.x + r.w; i++) tiles.delete(`${i},${j}`);
+  return tiles;
+}
+
+// navy checkerboard dither over a set of tiles (stays inside the palette)
+function ditherTiles(tiles, setPixel) {
+  for (const key of tiles) {
     const [tx, ty] = key.split(',').map(Number);
-    for (let y = ty * T; y < ty * T + T; y++) for (let x = tx * T; x < tx * T + T; x++) if ((x + y) % 2 === 0) cv.set(x, y, C.navy);
+    for (let y = ty * T; y < ty * T + T; y++) for (let x = tx * T; x < tx * T + T; x++) if ((x + y) % 2 === 0) setPixel(x, y);
   }
+}
+
+// a see-through overlay with just one lock's dither on it (RGBA)
+function lockOverlay(id) {
+  const px = new Uint8Array(W * H * 4); // all zero = fully transparent
+  const [r, g, b] = rgb(C.navy);
+  ditherTiles(lockedTiles(id), (x, y) => {
+    const i = (y * W + x) * 4;
+    px[i] = r; px[i + 1] = g; px[i + 2] = b; px[i + 3] = 255;
+  });
+  return px;
 }
 
 // ---------- PNG encoding ----------
@@ -200,18 +218,25 @@ function chunk(type, data) {
   const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
   return Buffer.concat([len, td, crc]);
 }
-function encodePNG(px) {
+function encodePNG(px, channels = 3) { // 3 = RGB, 4 = RGBA
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2; // 8-bit RGB
-  const raw = Buffer.alloc((W * 3 + 1) * H);
-  for (let y = 0; y < H; y++) { raw[y * (W * 3 + 1)] = 0; Buffer.from(px.buffer, y * W * 3, W * 3).copy(raw, y * (W * 3 + 1) + 1); }
+  ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = channels === 4 ? 6 : 2; // 8-bit RGB or RGBA
+  const row = W * channels;
+  const raw = Buffer.alloc((row + 1) * H);
+  for (let y = 0; y < H; y++) { raw[y * (row + 1)] = 0; Buffer.from(px.buffer, y * row, row).copy(raw, y * (row + 1) + 1); }
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 
-// ---------- build both images ----------
-mkdirSync(join(root, 'assets/map'), { recursive: true });
+// ---------- build the images ----------
+mkdirSync(join(root, 'assets/map/locks'), { recursive: true });
 const full = makeCanvas(); drawWorld(full);
 writeFileSync(join(root, 'assets/map/klia-map.png'), encodePNG(full.px));
-const mvp = makeCanvas(); drawWorld(mvp); dimLocked(mvp);
+const mvp = makeCanvas(); drawWorld(mvp); ditherTiles(lockedTiles(null), (x, y) => mvp.set(x, y, C.navy));
 writeFileSync(join(root, 'assets/map/klia-map-mvp.png'), encodePNG(mvp.px));
+// one overlay per unlock id, for the game to draw over klia-map.png while that area is still shut
+const ids = new Set();
+for (const list of [layout.runways, layout.aprons, layout.stands, layout.buildings, layout.taxiways, layout.holdingPoints])
+  for (const f of list) if (f.requires) ids.add(f.requires);
+for (const id of ids) writeFileSync(join(root, `assets/map/locks/${id}.png`), encodePNG(lockOverlay(id), 4));
 console.log(`Map written: ${W} x ${H} px (${layout.widthTiles} x ${layout.heightTiles} tiles) -> assets/map/klia-map.png, klia-map-mvp.png`);
+console.log(`Lock overlays: ${[...ids].map((id) => `locks/${id}.png`).join(', ')}`);

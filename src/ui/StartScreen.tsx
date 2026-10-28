@@ -2,16 +2,19 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FIRST_SHIFT } from '@/sim/schedule';
+import { CAREER, totalStars } from '@/sim/career';
+import { useCareer } from '@/store/career';
 
 import { MapBackdrop } from './MapBackdrop';
 import { MenuButton } from './MenuButton';
 import { PALETTE, UI_FONT } from './theme';
 
-/** Title screen: what the game is, the shift you're about to work, and the way in. */
+/** Title screen: what the game is, your career so far, and the way in. */
 export function StartScreen() {
   const router = useRouter();
-  const minutes = Math.round(FIRST_SHIFT.length / 60);
+  const reputation = useCareer((s) => s.reputation);
+  const results = useCareer((s) => s.results);
+  const stars = totalStars({ results });
 
   return (
     <View style={styles.root}>
@@ -22,14 +25,14 @@ export function StartScreen() {
         <Text style={styles.tagline}>AIR TRAFFIC CONTROL</Text>
 
         <View style={styles.shift}>
-          <Text style={styles.shiftTitle}>FIRST SHIFT</Text>
+          <Text style={styles.shiftTitle}>CAREER</Text>
           <Text style={styles.shiftDetail}>
-            {minutes} MIN · {FIRST_SHIFT.arrivals} ARRIVALS · {FIRST_SHIFT.departures} DEPARTURES
+            ★ {stars} / {CAREER.length * 3} · {reputation} RP
           </Text>
         </View>
 
         <View style={styles.buttons}>
-          <MenuButton label="START SHIFT" primary onPress={() => router.navigate('/game')} />
+          <MenuButton label="PLAY" primary onPress={() => router.navigate('/career')} />
           <MenuButton label="HOW TO PLAY" onPress={() => router.navigate('/how-to-play')} />
         </View>
       </SafeAreaView>

@@ -1,17 +1,19 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import type { ShiftOutcome } from '@/sim/career';
 import type { ShiftScore } from '@/sim/score';
 
 import { PALETTE, UI_FONT } from './theme';
 
 type Props = {
   score: ShiftScore;
+  outcome: ShiftOutcome | null; // what the career got out of it
   onRetry: () => void; // the same shift again
-  onNext: () => void; // a new schedule
+  onNext: () => void; // back to the career
 };
 
 /** End-of-shift screen: stars, score and what earned or cost the points. */
-export function ShiftReport({ score, onRetry, onNext }: Props) {
+export function ShiftReport({ score, outcome, onRetry, onNext }: Props) {
   const title = score.collision ? 'SHIFT OVER: COLLISION' : 'SHIFT COMPLETE';
   const stars = '★'.repeat(score.stars) + '☆'.repeat(3 - score.stars);
 
@@ -23,6 +25,13 @@ export function ShiftReport({ score, onRetry, onNext }: Props) {
         <Text style={styles.points}>
           {score.points} / {score.best}
         </Text>
+        {outcome && (
+          <View style={styles.career}>
+            <Text style={styles.earned}>+{outcome.earned} RP</Text>
+            {outcome.newBest && <Text style={styles.best}>NEW BEST</Text>}
+            {outcome.opened && <Text style={styles.opened}>OPENED: {outcome.opened.name}</Text>}
+          </View>
+        )}
 
         <ScrollView style={styles.lines}>
           {score.lines
@@ -46,7 +55,7 @@ export function ShiftReport({ score, onRetry, onNext }: Props) {
 
         <View style={styles.buttons}>
           <Button label="TRY AGAIN" onPress={onRetry} />
-          <Button label="NEXT SHIFT" onPress={onNext} />
+          <Button label="CONTINUE" onPress={onNext} />
         </View>
       </View>
     </View>
@@ -89,6 +98,10 @@ const styles = StyleSheet.create({
   titleBad: { color: PALETTE.red },
   stars: { fontFamily: UI_FONT, fontSize: 28, color: PALETTE.yellow },
   points: { fontFamily: UI_FONT, fontSize: 16, color: PALETTE.white },
+  career: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  earned: { fontFamily: UI_FONT, fontWeight: 'bold', color: PALETTE.green },
+  best: { fontFamily: UI_FONT, fontWeight: 'bold', color: PALETTE.yellow },
+  opened: { fontFamily: UI_FONT, fontWeight: 'bold', color: PALETTE.cyan },
   lines: { flexGrow: 0 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 1 },
   label: { fontFamily: UI_FONT, color: PALETTE.mist },

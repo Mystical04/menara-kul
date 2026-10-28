@@ -5,10 +5,12 @@
  *   Runway       one aircraft at a time. A pilot on short final goes around if it isn't clear;
  *                two aircraft on it at once is a runway incursion.
  *   Air          flying aircraft must stay airSeparation apart. Holding aircraft are at the
- *                holding level, above the approaches, so they don't count.
+ *                holding level, above the approaches, so they don't count. Losing separation
+ *                sets off TCAS, which makes the pilots climb or descend apart: a near-miss,
+ *                never a mid-air collision.
  *   Ground       taxiing aircraft stop behind traffic ahead; push-back crews wait for traffic in
  *                the taxilane; arrivals wait before a junction a departure still has to pass.
- *   Collision    two aircraft closer than the collision distance: the shift is over.
+ *   Collision    two aircraft on the ground closer than groundCollision: the shift is over.
  */
 import type { Phase } from './aircraft';
 import { CONFLICT, DEPARTURE_HOLDING_POINT } from './constants';
@@ -90,7 +92,7 @@ function trafficAhead(world: World, plane: Plane): Plane | null {
 
 /** Push-back crews don't push into the taxilane while traffic still has to come through there. */
 function pushbackBlocker(world: World, plane: Plane): Plane | null {
-  const myRoute = new Set(nodesAhead(plane));
+  const myRoute = new Set(nodesAhead(world, plane));
   const pushTo = plane.path[0].node!; // the taxilane spot behind the stand
   for (const other of world.planes.values()) {
     if (other === plane) continue;
@@ -98,7 +100,7 @@ function pushbackBlocker(world: World, plane: Plane): Plane | null {
     const next = other.path[other.next]?.node;
     if (other.ac.phase === 'taxiIn' && next && myRoute.has(next)) return other;
     // a departure that will pass right behind us
-    if (isMovingOut(other) && nodesAhead(other).includes(pushTo)) return other;
+    if (isMovingOut(other) && nodesAhead(world, other).includes(pushTo)) return other;
   }
   return null;
 }
@@ -108,7 +110,8 @@ function junctionBlocker(world: World, plane: Plane): Plane | null {
   const next = plane.path[plane.next]?.node;
   if (!next || next.startsWith('STAND_')) return null;
   for (const other of world.planes.values())
-    if (other !== plane && isMovingOut(other) && nodesAhead(other).includes(next)) return other;
+    if (other !== plane && isMovingOut(other) && nodesAhead(world, other).includes(next))
+      return other;
   return null;
 }
 
@@ -122,18 +125,20 @@ const isMovingOut = (p: Plane) =>
   p.ac.phase === 'taxiOut' || (p.ac.phase === 'pushback' && hasStartedPushback(p));
 
 /** Graph nodes the aircraft still has to pass, including the taxi-out after a push-back. */
-function nodesAhead(plane: Plane): string[] {
+function nodesAhead(world: World, plane: Plane): string[] {
   const ahead = plane.path.slice(plane.next).flatMap((w) => (w.node ? [w.node] : []));
   if (plane.ac.phase === 'pushback' && ahead.length > 0)
-    return [...ahead, ...taxiOutRoute(ahead[ahead.length - 1])];
+    return [...ahead, ...taxiOutRoute(ahead[ahead.length - 1], world.airport.unlocked)];
   return ahead;
 }
 
-const taxiOutRoutes = new Map<string, string[]>(); // taxilane node -> route to the holding point
-function taxiOutRoute(from: string): string[] {
-  if (!taxiOutRoutes.has(from))
-    taxiOutRoutes.set(from, findRoute(from, DEPARTURE_HOLDING_POINT)?.nodes ?? []);
-  return taxiOutRoutes.get(from)!;
+// taxilane node + open areas -> route to the holding point (the same question comes up every tick)
+const taxiOutRoutes = new Map<string, string[]>();
+function taxiOutRoute(from: string, unlocked: ReadonlySet<string>): string[] {
+  const key = `${from}|${[...unlocked].sort().join(',')}`;
+  if (!taxiOutRoutes.has(key))
+    taxiOutRoutes.set(key, findRoute(from, DEPARTURE_HOLDING_POINT, { unlocked })?.nodes ?? []);
+  return taxiOutRoutes.get(key)!;
 }
 
 /** Smallest angle between two directions, 0..PI. */
@@ -180,9 +185,9 @@ export function checkConflicts(world: World): ConflictFound[] {
             : null;
       if (!level) continue;
       const limit = level === 'air' ? CONFLICT.airSeparation : CONFLICT.groundSeparation;
-      const crash = level === 'air' ? CONFLICT.airCollision : CONFLICT.groundCollision;
 
-      if (d < crash) {
+      // in the air TCAS steers them apart; on the ground nothing does
+      if (level === 'ground' && d < CONFLICT.groundCollision) {
         world.collision = {
           time: world.time,
           planeIds: [a.ac.id, b.ac.id],

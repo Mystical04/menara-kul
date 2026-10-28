@@ -42,7 +42,7 @@ const SECTIONS: Section[] = [
     title: 'RULES',
     lines: [
       'One aircraft on the runway at a time. A pilot on short final goes around if it is not clear.',
-      'Keep aircraft apart in the air and on the ground. A collision ends the shift.',
+      'Too close in the air sets off TCAS and costs points. A collision on the ground ends the shift.',
     ],
   },
 ];

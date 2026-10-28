@@ -1,0 +1,29 @@
+{
+  "_about": "What reputation (RP) and stars buy between shifts. `opens` is a map area (its `requires` id in tools/map/klia-layout.json). Golden rule from the pre-production plan: an unlock that adds capacity adds traffic too (`extraArrivals`). Costs are first guesses for a 5-shift career (15 stars at most); Phase 6 tunes them.",
+  "upgrades": [
+    {
+      "id": "faster_crew",
+      "name": "FASTER GROUND CREW",
+      "about": "Turnarounds take 20% less time, so departures are ready sooner.",
+      "rp": 200,
+      "stars": 0,
+      "effect": { "turnaroundFactor": 0.8 }
+    },
+    {
+      "id": "rapid_exit",
+      "name": "RAPID EXIT TAXIWAY",
+      "about": "Landing aircraft leave the runway at twice the speed, so it's free sooner.",
+      "rp": 250,
+      "stars": 0,
+      "effect": { "exitSpeedFactor": 2 }
+    },
+    {
+      "id": "gates_ets",
+      "name": "+4 GATES (A2-A8)",
+      "about": "Wide stands on their own taxilane. More parking, and one more arrival every shift.",
+      "rp": 300,
+      "stars": 4,
+      "effect": { "opens": "gates_ets", "extraArrivals": 1 }
+    }
+  ]
+}

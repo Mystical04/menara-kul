@@ -9,14 +9,16 @@ import {
   createPicture,
   useImage,
 } from '@shopify/react-native-skia';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { type Command, type CommandType } from '@/sim/aircraft';
+import type { Airport } from '@/sim/airport';
 import type { ShiftConfig } from '@/sim/schedule';
-import { scoreShift } from '@/sim/score';
+import type { ShiftOutcome } from '@/sim/career';
+import { type ShiftScore, scoreShift } from '@/sim/score';
 import { freeGates, planeAt, standAt } from '@/sim/select';
 import { type Shift, createShift } from '@/sim/shift';
 import { clockText } from '@/sim/upcoming';
@@ -39,6 +41,7 @@ import { DebugOverlay } from './DebugOverlay';
 import { drawPlanes } from './drawPlanes';
 import type { Speed } from './gameClock';
 import { LockBadge } from './LockBadge';
+import { LockedAreas } from './LockedAreas';
 import { LOCK_BADGES } from './lockBadges';
 import { useCamera } from './useCamera';
 import { useGameLoop } from './useGameLoop';
@@ -53,13 +56,16 @@ const START_FOCUS = { x: 520, y: 240 };
 
 type Props = {
   config: ShiftConfig; // which shift to play
+  airport: Airport; // what the player has unlocked and upgraded
+  title: string; // on the briefing, e.g. "EVENING PEAK · 18:00"
+  onFinished: (score: ShiftScore) => ShiftOutcome; // records the result in the career, once
   onRetry: () => void; // end-of-shift buttons (Retry is also the pause menu's Restart)
   onNext: () => void;
 };
 
 const CRASH_PAUSE_MS = 2000; // after a collision, let the player see it before the report
 
-export function MapView({ config, onRetry, onNext }: Props) {
+export function MapView({ config, airport, title, onFinished, onRetry, onNext }: Props) {
   const { width, height } = useWindowDimensions();
   const { camera, mapTransform, gesture: cameraGesture } = useCamera(width, height, START_FOCUS);
 
@@ -70,20 +76,27 @@ export function MapView({ config, onRetry, onNext }: Props) {
   const [message, setMessage] = useState<string | null>(null);
 
   // the shift: created once (lazy initial state), lives as long as this screen
-  const [shift] = useState(() => createShift(config));
+  const [shift] = useState(() => createShift(config, airport));
   const [over, setOver] = useState(false); // time is up, or a collision
   const [showReport, setShowReport] = useState(false);
+  const [outcome, setOutcome] = useState<ShiftOutcome | null>(null); // RP earned, new best...
+  const finished = useRef(false); // the result went into the career already
   const [started, setStarted] = useState(false); // the briefing is read and START pressed
   const [speed, setSpeed] = useState<Speed>(0); // 0 = paused: the clock waits for START
   // read radio calls out loud (quiet while paused, in the menu, and once the shift is over)
   useRadioVoice(shift.world, !over && speed > 0 && !menuOpen);
   // the planes as one picture; updated every frame WITHOUT re-rendering React
   const planes = useSharedValue(EMPTY_PICTURE);
-  const map = useImage(require('../../assets/map/klia-map-mvp.png'));
+  const map = useImage(require('../../assets/map/klia-map.png')); // the whole airport; LockedAreas dims what's shut
   useGameLoop({
     speed: menuOpen ? 0 : speed, // the menu freezes time without changing the chosen speed
     onTick: () => {
       if (shift.isOver()) {
+        if (!finished.current) {
+          // the first tick after the end: the result goes into the career, exactly once
+          finished.current = true;
+          setOutcome(onFinished(scoreShift(shift.world, shift.schedule)));
+        }
         setOver(true); // the world stays frozen as it was at the end
         return;
       }
@@ -188,11 +201,12 @@ export function MapView({ config, onRetry, onNext }: Props) {
                 sampling={{ filter: FilterMode.Nearest, mipmap: MipmapMode.None }}
               />
             )}
+            <LockedAreas unlocked={airport.unlocked} />
             {showDebug && <DebugOverlay />}
             <Picture picture={planes} />
           </Group>
           {/* UI pinned to the map but drawn at a fixed size */}
-          {LOCK_BADGES.map((b) => (
+          {LOCK_BADGES.filter((b) => !airport.unlocked.has(b.unlockId)).map((b) => (
             <LockBadge key={`${b.unlockId}@${b.x},${b.y}`} x={b.x} y={b.y} camera={camera} />
           ))}
         </Canvas>
@@ -255,6 +269,7 @@ export function MapView({ config, onRetry, onNext }: Props) {
       )}
       {!started && (
         <Briefing
+          title={title}
           config={shift.config}
           onStart={() => {
             setStarted(true);
@@ -266,6 +281,7 @@ export function MapView({ config, onRetry, onNext }: Props) {
       {showReport && (
         <ShiftReport
           score={scoreShift(shift.world, shift.schedule)}
+          outcome={outcome}
           onRetry={onRetry}
           onNext={onNext}
         />

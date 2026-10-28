@@ -18,7 +18,6 @@
   "conflict": {
     "shortFinal": 60,
     "airSeparation": 40,
-    "airCollision": 8,
     "groundSeparation": 10,
     "groundCollision": 6,
     "followDistance": 20,

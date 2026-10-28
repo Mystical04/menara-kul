@@ -4,18 +4,17 @@ import type { ShiftConfig } from '@/sim/schedule';
 
 import { PALETTE, UI_FONT } from './theme';
 
-type Props = { config: ShiftConfig; onStart: () => void };
+type Props = { config: ShiftConfig; title: string; onStart: () => void };
 
 /** The few lines a first-time player needs before the shift starts. The clock waits for START. */
-export function Briefing({ config, onStart }: Props) {
+export function Briefing({ config, title, onStart }: Props) {
   const minutes = Math.round(config.length / 60);
   return (
     <View style={styles.backdrop}>
       <View style={styles.card}>
         <Text style={styles.title}>LUMPUR TOWER · RUNWAY 14R</Text>
         <Text style={styles.subtitle}>
-          SHIFT {config.seed} · {minutes} MIN · {config.arrivals} ARRIVALS · {config.departures}{' '}
-          DEPARTURES
+          {title} · {minutes} MIN · {config.arrivals} ARRIVALS · {config.departures} DEPARTURES
         </Text>
         <Text style={styles.line}>
           <Text style={styles.amber}>AMBER</Text> = A PILOT IS WAITING FOR YOU.

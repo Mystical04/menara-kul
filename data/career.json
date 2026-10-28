@@ -1,0 +1,53 @@
+{
+  "_about": "The career: shifts in the order they open. `traffic` changes the first shift's numbers (balance.json firstShift); anything not listed stays the same. Each shift keeps its seed, so TRY AGAIN gives the same timetable.",
+  "reputation": { "pointsPerRP": 10, "perStar": 50 },
+  "shifts": [
+    {
+      "id": "quiet-morning",
+      "name": "QUIET MORNING",
+      "clock": "07:00",
+      "about": "A gentle start. Learn the flow.",
+      "traffic": {}
+    },
+    {
+      "id": "morning-wave",
+      "name": "MORNING WAVE",
+      "clock": "08:30",
+      "about": "The first bank of arrivals lands together.",
+      "traffic": { "seed": 2, "arrivals": 10, "minArrivalGap": 35, "departures": 4 }
+    },
+    {
+      "id": "night-ops",
+      "name": "NIGHT OPS",
+      "clock": "23:30",
+      "about": "Fewer arrivals, but the stands are full of night departures.",
+      "traffic": {
+        "seed": 5,
+        "arrivals": 10,
+        "minArrivalGap": 34,
+        "departures": 6,
+        "lastDeparture": 300
+      }
+    },
+    {
+      "id": "midday-rush",
+      "name": "MIDDAY RUSH",
+      "clock": "12:00",
+      "about": "Steady traffic all shift. Keep the stands turning.",
+      "traffic": { "seed": 3, "arrivals": 11, "minArrivalGap": 32, "departures": 5 }
+    },
+    {
+      "id": "evening-peak",
+      "name": "EVENING PEAK",
+      "clock": "18:00",
+      "about": "The busiest hour of the day. Every second counts.",
+      "traffic": {
+        "seed": 4,
+        "arrivals": 13,
+        "minArrivalGap": 28,
+        "lastArrival": 450,
+        "departures": 5
+      }
+    }
+  ]
+}

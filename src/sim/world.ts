@@ -30,6 +30,7 @@ import {
   mustGoAround,
   whoBlocks,
 } from './conflicts';
+import { type Airport, BASE_AIRPORT } from './airport';
 import type { ArrivalRoute, DepartureRoute, GraphNode } from './graphTypes';
 import { KLIA, getFix, getNode } from './klia';
 import {
@@ -83,10 +84,11 @@ export type World = {
   radio: RadioCall[]; // what was said on the radio, oldest first
   conflicts: Set<string>; // conflicts going on right now (see conflicts.ts)
   collision: Collision | null; // set when two aircraft collide: the world stops
+  airport: Airport; // open areas and crew speeds, set by the career's upgrades
   nextId: number;
 };
 
-export function createWorld(): World {
+export function createWorld(airport: Airport = BASE_AIRPORT): World {
   return {
     time: 0,
     planes: new Map(),
@@ -94,6 +96,7 @@ export function createWorld(): World {
     radio: [],
     conflicts: new Set(),
     collision: null,
+    airport,
     nextId: 1,
   };
 }
@@ -205,7 +208,7 @@ export function giveCommand(world: World, planeId: string, command: Command): Wo
         reason: `${getNode(command.gate).name} is occupied by ${occupiedBy.ac.callsign}`,
       };
     const from = taxiStartNode(plane);
-    route = from ? findRoute(from, command.gate) : null;
+    route = from ? findRoute(from, command.gate, { unlocked: world.airport.unlocked }) : null;
     if (!route) return { ok: false, reason: 'No taxi route to that gate' };
   }
 
@@ -216,7 +219,7 @@ export function giveCommand(world: World, planeId: string, command: Command): Wo
   say(world, ...atcCalls(plane, command, world.time, route));
   if (command.type === 'goAround')
     world.log.push({ time: world.time, planeId, callsign: plane.ac.callsign, type: 'goAround' });
-  if (plane.ac.phase !== before || command.type === 'taxiToGate') enterPhase(plane, before);
+  if (plane.ac.phase !== before || command.type === 'taxiToGate') enterPhase(world, plane, before);
   return { ok: true };
 }
 
@@ -261,15 +264,12 @@ function updatePlane(world: World, plane: Plane, dt: number) {
       ...(endsLeg && { delay: Math.round(plane.delay) }),
     });
     if (endsLeg) plane.delay = 0;
-    enterPhase(plane, before);
+    enterPhase(world, plane, before);
     const situation = CALL_AFTER[event.type];
     if (situation) pilotSays(world, plane, situation);
     if (event.type === 'pushbackDone') {
       // ground gives the taxi clearance straight away (taxi-out is automatic in the MVP)
-      say(
-        world,
-        ...taxiOutCalls(plane, findRoute(plane.node!, DEPARTURE_HOLDING_POINT), world.time),
-      );
+      say(world, ...taxiOutCalls(plane, taxiOutRoute(world, plane.node!), world.time));
     }
   };
 
@@ -304,7 +304,7 @@ function updatePlane(world: World, plane: Plane, dt: number) {
       callsign: ac.callsign,
       type: 'runwayNotClear',
     });
-    enterPhase(plane, 'final');
+    enterPhase(world, plane, 'final');
     return pilotSays(world, plane, 'goingAround');
   }
 
@@ -314,7 +314,7 @@ function updatePlane(world: World, plane: Plane, dt: number) {
   const blocker = whoBlocks(world, plane); // traffic ahead, or a crew waiting for the taxilane
   plane.waitingFor = blocker?.ac.callsign ?? null;
   if (blocker) return;
-  if (ac.phase === 'landing') plane.speed = landingSpeed(plane);
+  if (ac.phase === 'landing') plane.speed = landingSpeed(plane, world.airport.landingExitSpeed);
   if (ac.phase === 'takeoff') plane.speed += TAKEOFF_ACCELERATION * dt;
 
   const distance = plane.speed * dt;
@@ -332,7 +332,7 @@ function updatePlane(world: World, plane: Plane, dt: number) {
       const held = applyCommand(plane.ac, { type: 'hold' });
       if (held.ok) plane.ac = held.aircraft;
       world.log.push({ time: world.time, planeId: ac.id, callsign: ac.callsign, type: 'autoHold' });
-      enterPhase(plane, 'approaching');
+      enterPhase(world, plane, 'approaching');
       return pilotSays(world, plane, 'noClearance');
     }
     case 'final':
@@ -340,7 +340,7 @@ function updatePlane(world: World, plane: Plane, dt: number) {
     case 'landing':
       return raise({ type: 'vacatedRunway' });
     case 'taxiIn':
-      return raise({ type: 'arrivedAtGate', turnaround: TURNAROUND_SECONDS });
+      return raise({ type: 'arrivedAtGate', turnaround: world.airport.turnaroundSeconds });
     case 'pushback':
       return raise({ type: 'pushbackDone' });
     case 'taxiOut':
@@ -360,7 +360,7 @@ function updatePlane(world: World, plane: Plane, dt: number) {
 
 // ---------- what each phase does when it starts ----------
 
-function enterPhase(plane: Plane, from: Aircraft['phase']) {
+function enterPhase(world: World, plane: Plane, from: Aircraft['phase']) {
   const { ac } = plane;
   plane.orbit = null;
   plane.reverse = false;
@@ -403,7 +403,9 @@ function enterPhase(plane: Plane, from: Aircraft['phase']) {
       setPath(plane, [], 0);
       break;
     case 'taxiIn': {
-      const route = findRoute(taxiStartNode(plane)!, ac.gate!);
+      const route = findRoute(taxiStartNode(plane)!, ac.gate!, {
+        unlocked: world.airport.unlocked,
+      });
       setPath(
         plane,
         route!.nodes.map((id) => nodePoint(getNode(id))),
@@ -429,7 +431,7 @@ function enterPhase(plane: Plane, from: Aircraft['phase']) {
       break;
     }
     case 'taxiOut': {
-      const route = findRoute(plane.node!, DEPARTURE_HOLDING_POINT);
+      const route = taxiOutRoute(world, plane.node!);
       setPath(
         plane,
         route!.nodes.map((id) => nodePoint(getNode(id))),
@@ -485,14 +487,18 @@ function landingRoll(plane: Plane): Waypoint[] {
 }
 
 /** Slows down evenly from touchdown speed to exit speed over the length of the roll. */
-function landingSpeed(plane: Plane): number {
+function landingSpeed(plane: Plane, exitSpeed: number): number {
   const threshold = getNode(plane.arrival!.threshold);
   const end = plane.path[plane.path.length - 1];
   const total = Math.hypot(end.x - threshold.x, end.y - threshold.y);
   const done = Math.hypot(plane.x - threshold.x, plane.y - threshold.y);
   const t = Math.min(1, done / total);
-  return SPEED.landingTouchdown + (SPEED.landingExit - SPEED.landingTouchdown) * t;
+  return SPEED.landingTouchdown + (exitSpeed - SPEED.landingTouchdown) * t;
 }
+
+/** From the taxilane behind a stand to the departure holding point, through open areas only. */
+const taxiOutRoute = (world: World, from: string) =>
+  findRoute(from, DEPARTURE_HOLDING_POINT, { unlocked: world.airport.unlocked });
 
 // ---------- movement helpers ----------
 
